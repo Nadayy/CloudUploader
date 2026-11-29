@@ -2978,7 +2978,7 @@ def _uploadToLitterbox(filePath, timeCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)",
+			"User-Agent": "NVDA-CloudUploader/4.26.2",
 		}
 		status, text = _performUpload(conn, "POST", UPLOAD_PATH, headers, stream, cancelEvent)
 		if status != 200:
@@ -3003,7 +3003,7 @@ def _uploadToGofile(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)",
+			"User-Agent": "NVDA-CloudUploader/4.26.2",
 		}
 		status, text = _performUpload(conn, "POST", "/uploadfile", headers, stream, cancelEvent)
 		if status != 200:
@@ -3036,7 +3036,7 @@ def _uploadToCatbox(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)",
+			"User-Agent": "NVDA-CloudUploader/4.26.2",
 		}
 		status, text = _performUpload(conn, "POST", "/user/api.php", headers, stream, cancelEvent)
 		if status != 200:
@@ -3063,7 +3063,7 @@ def _uploadToFilebin(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": "application/octet-stream",
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)",
+			"User-Agent": "NVDA-CloudUploader/4.26.2",
 		}
 		path = "/%s/%s" % (binId, urllib.parse.quote(fileName))
 		status, text = _performUpload(conn, "POST", path, headers, stream, cancelEvent)
@@ -3087,7 +3087,7 @@ def _uploadToUguu(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)",
+			"User-Agent": "NVDA-CloudUploader/4.26.2",
 		}
 		status, text = _performUpload(conn, "POST", "/upload?output=text", headers, stream, cancelEvent)
 		if status != 200:
@@ -3114,7 +3114,7 @@ def _runSimpleUpload(hostName, method, path, stream, contentType, cancelEvent):
 		headers = {
 			"Content-Type": contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)",
+			"User-Agent": "NVDA-CloudUploader/4.26.2",
 		}
 		return _performUpload(conn, method, path, headers, stream, cancelEvent)
 	finally:
@@ -3176,7 +3176,7 @@ def _checkHostReachable(hostName, path="/", timeout=3):
 	conn = None
 	try:
 		conn = http.client.HTTPSConnection(hostName, timeout=timeout)
-		conn.request("HEAD", path, headers={"User-Agent": "Mozilla/5.0 (compatible; NVDA-CloudUploader/1.0)"})
+		conn.request("HEAD", path, headers={"User-Agent": "NVDA-CloudUploader/4.26.2"})
 		resp = conn.getresponse()
 		resp.read()
 		return True
