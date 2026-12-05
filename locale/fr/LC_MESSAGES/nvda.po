@@ -1,0 +1,1232 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: cloudUploader\n"
+"POT-Creation-Date: 2026-08-16 00:00+0000\n"
+"PO-Revision-Date: 2026-12-04 00:00+0000\n"
+"Last-Translator: naday <dianarl0206@gmail.com>\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "MP3"
+msgstr "MP3"
+
+msgid "WAV"
+msgstr "WAV"
+
+msgid "FLAC"
+msgstr "FLAC"
+
+msgid "Microphone only"
+msgstr "Microphone seulement"
+
+msgid "Computer audio only"
+msgstr "Audio de l'ordinateur seulement"
+
+msgid "Microphone and computer audio"
+msgstr "Microphone et audio de l'ordinateur"
+
+msgid "Low"
+msgstr "Basse"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "High"
+msgstr "Haute"
+
+msgid "1 hour"
+msgstr "1 heure"
+
+msgid "12 hours"
+msgstr "12 heures"
+
+msgid "1 day"
+msgstr "1 jour"
+
+msgid "3 days"
+msgstr "3 jours"
+
+msgid "Default retention (about 10 days for anonymous uploads)"
+msgstr "Conservation par défaut (environ 10 jours pour les téléversements "
+"anonymes)"
+
+msgid "Permanent, kept indefinitely"
+msgstr "Permanente, conservé indéfiniment"
+
+msgid "At least 30 days, up to 1 year for smaller files (larger files are kept "
+"for less time)"
+msgstr "Au moins 30 jours, jusqu'à 1 an pour les fichiers plus petits (les "
+"fichiers plus gros sont conservés moins longtemps)"
+
+msgid "Default retention (about 6 days)"
+msgstr "Conservation par défaut (environ 6 jours)"
+
+msgid "Automatic (temporary storage, about 48 hours)"
+msgstr "Automatique (stockage temporaire, environ 48 heures)"
+
+msgid "System default"
+msgstr "Par défaut du système"
+
+msgid "Device {index}"
+msgstr "Appareil {index}"
+
+msgid "The recording device did not accept any supported audio format (error "
+"{code})"
+msgstr "Le périphérique d'enregistrement n'a accepté aucun format audio pris en "
+"charge (erreur {code})"
+
+msgid "Could not prepare the recording buffer (error {code})"
+msgstr "Impossible de préparer le tampon d'enregistrement (erreur {code})"
+
+msgid "Could not queue the recording buffer (error {code})"
+msgstr "Impossible de mettre en file d'attente le tampon d'enregistrement (erreur "
+"{code})"
+
+msgid "Could not start recording (error {code})"
+msgstr "Impossible de démarrer l'enregistrement (erreur {code})"
+
+msgid "Computer audio recording is unavailable on this system"
+msgstr "L'enregistrement de l'audio de l'ordinateur n'est pas disponible sur ce "
+"système"
+
+msgid "Playback device {n} ({id})"
+msgstr "Périphérique de lecture {n} ({id})"
+
+msgid "just now"
+msgstr "à l'instant"
+
+msgid "{n} min ago"
+msgstr "il y a {n} min"
+
+msgid "{n} h ago"
+msgstr "il y a {n} h"
+
+msgid "{n} d ago"
+msgstr "il y a {n} j"
+
+msgid "expired"
+msgstr "expiré"
+
+msgid "in {n} min"
+msgstr "dans {n} min"
+
+msgid "in {n} h"
+msgstr "dans {n} h"
+
+msgid "in {n} d"
+msgstr "dans {n} j"
+
+msgid "Could not connect to the upload server."
+msgstr "Impossible de se connecter au serveur de téléversement."
+
+msgid "Could not connect to the upload server. Please check your internet "
+"connection."
+msgstr "Impossible de se connecter au serveur de téléversement. Vérifiez votre "
+"connexion Internet."
+
+msgid "The connection was lost while uploading. Please check your internet "
+"connection and try again."
+msgstr "La connexion a été perdue pendant le téléversement. Vérifiez votre "
+"connexion Internet et réessayez."
+
+msgid "The upload server returned an error ({status}): {text}"
+msgstr "Le serveur de téléversement a renvoyé une erreur ({status}) : {text}"
+
+msgid "The upload server returned an unexpected response: {text}"
+msgstr "Le serveur de téléversement a renvoyé une réponse inattendue : {text}"
+
+msgid "The upload server rejected the file: {text}"
+msgstr "Le serveur de téléversement a rejeté le fichier : {text}"
+
+msgid "Litterbox (catbox.moe) - kept 1 hour to 3 days depending on your choice, "
+"but renames your file"
+msgstr "Litterbox (catbox.moe) : conservé de 1 heure à 3 jours selon votre choix, "
+"mais renomme votre fichier"
+
+msgid "Gofile - keeps your original file name on a download page, kept about 10 "
+"days"
+msgstr "Gofile : conserve le nom d'origine de votre fichier sur une page de "
+"téléchargement, conservé environ 10 jours"
+
+msgid "Catbox (catbox.moe) - permanent storage, but renames your file"
+msgstr "Catbox (catbox.moe) : stockage permanent, mais renomme votre fichier"
+
+msgid "Filebin - keeps your original file name, but not a direct download link, "
+"expires in about 6 days"
+msgstr "Filebin : conserve le nom d'origine de votre fichier, mais ce n'est pas un "
+"lien de téléchargement direct, expire dans environ 6 jours"
+
+msgid "Uguu - temporary storage, about 48 hours, renames your file"
+msgstr "Uguu : stockage temporaire, environ 48 heures, renomme votre fichier"
+
+msgid "Upload host"
+msgstr "Serveur de téléversement"
+
+msgid "Which host should this file be uploaded to?"
+msgstr "Vers quel serveur ce fichier doit-il être téléversé ?"
+
+msgid "&Check which hosts are up"
+msgstr "&Vérifier quels serveurs sont en ligne"
+
+msgid "&OK"
+msgstr "&OK"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Checking which hosts are up, please wait..."
+msgstr "Je vérifie quels serveurs sont en ligne, veuillez patienter..."
+
+msgid "{label} - working"
+msgstr "{label} : fonctionne"
+
+msgid "{label} - not responding"
+msgstr "{label} : ne répond pas"
+
+msgid "Server check complete. {up} of {total} hosts are working."
+msgstr "Vérification terminée : {up} des {total} serveurs fonctionnent."
+
+msgid "Upload failed"
+msgstr "Le téléversement a échoué"
+
+msgid "&Retry the same host"
+msgstr "&Réessayer avec le même serveur"
+
+msgid "&Choose another host"
+msgstr "&Choisir un autre serveur"
+
+msgid "&Cancel upload"
+msgstr "&Annuler le téléversement"
+
+msgid "&Copy link"
+msgstr "&Copier le lien"
+
+msgid "&Open in browser"
+msgstr "&Ouvrir dans le navigateur"
+
+msgid "&Delete"
+msgstr "&Supprimer"
+
+msgid "Clos&e"
+msgstr "&Fermer"
+
+msgid "Opening link in your browser"
+msgstr "Ouverture du lien dans votre navigateur"
+
+msgid "Upload history"
+msgstr "Historique des téléversements"
+
+msgid "Enter for options, control+C to copy, delete to remove. Most recent first."
+msgstr "Entrée pour les options, Ctrl+C pour copier, Suppr pour retirer. Les plus "
+"récents d'abord."
+
+msgid "You haven't uploaded any files yet."
+msgstr "Vous n'avez encore téléversé aucun fichier."
+
+msgid "File"
+msgstr "Fichier"
+
+msgid "Expires"
+msgstr "Expire"
+
+msgid "Uploaded"
+msgstr "Téléversé"
+
+msgid "Please select an item first"
+msgstr "Veuillez d'abord sélectionner un élément"
+
+msgid "Removed {fileName}"
+msgstr "{fileName} supprimé"
+
+msgid "Link options"
+msgstr "Options du lien"
+
+msgid "{fileName} - {since}, expires {until}"
+msgstr "{fileName} : {since}, expire {until}"
+
+msgid "Elapsed time: 0:00"
+msgstr "Temps écoulé : 0:00"
+
+msgid "Elapsed time: {m}:{s:02d}"
+msgstr "Temps écoulé : {m}:{s:02d}"
+
+msgid "Could not open the audio playback device (error {code})"
+msgstr "Impossible d'ouvrir le périphérique de lecture audio (erreur {code})"
+
+msgid "Record voice"
+msgstr "Enregistrer la voix"
+
+msgid "Not recording. Press Record to begin."
+msgstr "Pas d'enregistrement en cours. Appuyez sur Enregistrer pour commencer."
+
+msgid "Record:"
+msgstr "Enregistrer :"
+
+msgid "Microphone device:"
+msgstr "Périphérique du microphone :"
+
+msgid "Computer audio comes from:"
+msgstr "L'audio de l'ordinateur provient de :"
+
+msgid "Save microphone and computer audio as separate tracks"
+msgstr "Enregistrer le microphone et l'audio de l'ordinateur sur des pistes "
+"séparées"
+
+msgid "Save these settings for future recordings"
+msgstr "Enregistrer ces réglages pour les prochains enregistrements"
+
+msgid "&Record"
+msgstr "&Enregistrer"
+
+msgid "&Preview"
+msgstr "&Aperçu"
+
+msgid "Re&move recording"
+msgstr "&Supprimer l'enregistrement"
+
+msgid "R&ename recording"
+msgstr "Renom&mer l'enregistrement"
+
+msgid "Silence removal (microphone only):"
+msgstr "Suppression des silences (microphone seulement) :"
+
+msgid "Light"
+msgstr "Légère"
+
+msgid "Aggressive"
+msgstr "Agressive"
+
+msgid "Remove si&lence"
+msgstr "Supprimer les si&lences"
+
+msgid "Noise reduction sensitivity (microphone only):"
+msgstr "Sensibilité de la réduction du bruit (microphone seulement) :"
+
+msgid "Re&duce noise"
+msgstr "Ré&duire le bruit"
+
+msgid "&Normalize volume"
+msgstr "&Normaliser le volume"
+
+msgid "Undo (Ctrl+Z)"
+msgstr "Annuler (Ctrl+Z)"
+
+msgid "Redo (Ctrl+Y)"
+msgstr "Rétablir (Ctrl+Y)"
+
+msgid "Microphone volume:"
+msgstr "Volume du microphone :"
+
+msgid "Computer audio volume:"
+msgstr "Volume de l'audio de l'ordinateur :"
+
+msgid "Upload and Sa&ve"
+msgstr "Télé&verser et enregistrer"
+
+msgid "Upload &Without Saving"
+msgstr "&Téléverser sans enregistrer"
+
+msgid "&Keep Without Uploading"
+msgstr "&Conserver sans téléverser"
+
+msgid "Could not load the recording: {error}"
+msgstr "Impossible de charger l'enregistrement : {error}"
+
+msgid "Recording error"
+msgstr "Erreur d'enregistrement"
+
+msgid "Settings saved for future recordings"
+msgstr "Réglages enregistrés pour les prochains enregistrements"
+
+msgid "Could not start recording: {error}"
+msgstr "Impossible de démarrer l'enregistrement : {error}"
+
+msgid "&Stop"
+msgstr "Ar&rêter"
+
+msgid "Recording... 0:00"
+msgstr "Enregistrement... 0:00"
+
+msgid "The selected microphone and computer audio device weren't available, using "
+"the system defaults instead"
+msgstr "Le microphone et le périphérique audio de l'ordinateur sélectionnés "
+"n'étaient pas disponibles, utilisation des paramètres par défaut du "
+"système"
+
+msgid "The selected microphone wasn't available, using the system default instead"
+msgstr "Le microphone sélectionné n'était pas disponible, utilisation du paramètre "
+"par défaut du système"
+
+msgid "The selected computer audio device wasn't available, using the system "
+"default instead"
+msgstr "Le périphérique audio de l'ordinateur sélectionné n'était pas disponible, "
+"utilisation du paramètre par défaut du système"
+
+msgid "Now recording"
+msgstr "Enregistrement en cours"
+
+msgid "Processing recording, please wait..."
+msgstr "Traitement de l'enregistrement, veuillez patienter..."
+
+msgid "Could not save the recording: {error}"
+msgstr "Impossible de sauvegarder l'enregistrement : {error}"
+
+msgid "&Record again"
+msgstr "&Enregistrer à nouveau"
+
+msgid "Recording complete, length {m}:{s:02d}"
+msgstr "Enregistrement terminé, durée {m}:{s:02d}"
+
+msgid "Recording stopped"
+msgstr "Enregistrement arrêté"
+
+msgid "No silence found to remove at this sensitivity"
+msgstr "Aucun silence à supprimer avec cette sensibilité"
+
+msgid "Muted {seconds:.1f} seconds of silence in the microphone track. Length "
+"{m}:{s:02d}"
+msgstr "{seconds:.1f} secondes de silence mises en sourdine sur la piste du "
+"microphone. Durée {m}:{s:02d}"
+
+msgid "Muted {seconds:.1f} seconds of silence in the microphone track"
+msgstr "{seconds:.1f} secondes de silence mises en sourdine sur la piste du "
+"microphone"
+
+msgid "Removed {removed:.1f} seconds of silence. Length {m}:{s:02d}"
+msgstr "{removed:.1f} secondes de silence supprimées. Durée {m}:{s:02d}"
+
+msgid "Removed {removed:.1f} seconds of silence"
+msgstr "{removed:.1f} secondes de silence supprimées"
+
+msgid "Reducing noise..."
+msgstr "Réduction du bruit..."
+
+msgid "Reducing noise, please wait (slower without ffmpeg)..."
+msgstr "Réduction du bruit, veuillez patienter (plus lent sans ffmpeg)..."
+
+msgid "Reducing noise, please wait, this may take a while without ffmpeg "
+"installed..."
+msgstr "Réduction du bruit, veuillez patienter, cela peut prendre un moment sans "
+"ffmpeg installé..."
+
+msgid "Noise reduction applied. Length {m}:{s:02d}"
+msgstr "Réduction du bruit appliquée. Durée {m}:{s:02d}"
+
+msgid "Noise reduced by about {db:.0f} dB"
+msgstr "Bruit réduit d'environ {db:.0f} dB"
+
+msgid "Noise reduction failed: {error}"
+msgstr "La réduction du bruit a échoué : {error}"
+
+msgid "Noise reduction failed"
+msgstr "La réduction du bruit a échoué"
+
+msgid "Already at maximum volume without clipping"
+msgstr "Déjà au volume maximum sans écrêtage"
+
+msgid "Microphone and computer audio volume normalized"
+msgstr "Volume du microphone et de l'audio de l'ordinateur normalisé"
+
+msgid "Volume normalized"
+msgstr "Volume normalisé"
+
+msgid "Nothing to undo"
+msgstr "Rien à annuler"
+
+msgid "Undone. Length {m}:{s:02d}"
+msgstr "Annulé. Durée {m}:{s:02d}"
+
+msgid "Undone"
+msgstr "Annulé"
+
+msgid "Nothing to redo"
+msgstr "Rien à rétablir"
+
+msgid "Redone. Length {m}:{s:02d}"
+msgstr "Rétabli. Durée {m}:{s:02d}"
+
+msgid "Redone"
+msgstr "Rétabli"
+
+msgid "Microphone volume {db:+.0f} dB"
+msgstr "Volume du microphone {db:+.0f} dB"
+
+msgid "Computer audio volume {db:+.0f} dB"
+msgstr "Volume de l'audio de l'ordinateur {db:+.0f} dB"
+
+msgid "Delete this recording from your device? This cannot be undone."
+msgstr "Supprimer cet enregistrement de votre appareil ? Cette action est "
+"irréversible."
+
+msgid "Remove recording"
+msgstr "Supprimer l'enregistrement"
+
+msgid "Recording removed. Press Record to begin."
+msgstr "Enregistrement supprimé. Appuyez sur Enregistrer pour commencer."
+
+msgid "Recording removed"
+msgstr "Enregistrement supprimé"
+
+msgid "Enter a new name for this recording:"
+msgstr "Entrez un nouveau nom pour cet enregistrement :"
+
+msgid "Rename recording"
+msgstr "Renommer l'enregistrement"
+
+msgid "A recording with that name already exists"
+msgstr "Un enregistrement portant ce nom existe déjà"
+
+msgid "Could not rename the recording: {error}"
+msgstr "Impossible de renommer l'enregistrement : {error}"
+
+msgid "Recording renamed to {name}"
+msgstr "Enregistrement renommé en {name}"
+
+msgid "Recording... {m}:{s:02d}"
+msgstr "Enregistrement... {m}:{s:02d}"
+
+msgid "Could not play preview"
+msgstr "Impossible de lire l'aperçu"
+
+msgid "&Stop preview"
+msgstr "Arrêter l'a&perçu"
+
+msgid "Playing preview"
+msgstr "Lecture de l'aperçu"
+
+msgid "Please record something first"
+msgstr "Veuillez d'abord enregistrer quelque chose"
+
+msgid "Cloud Uploader"
+msgstr "Cloud Uploader"
+
+msgid "Uploading"
+msgstr "Téléversement"
+
+msgid "Always ask"
+msgstr "Toujours demander"
+
+msgid "Default upload host:"
+msgstr "Serveur de téléversement par défaut :"
+
+msgid "Automatically copy the link and skip the confirmation dialog"
+msgstr "Copier automatiquement le lien et ignorer la boîte de dialogue de "
+"confirmation"
+
+msgid "After checking which hosts are up, show only the hosts that are working"
+msgstr "Après avoir vérifié quels serveurs sont en ligne, n'afficher que les "
+"serveurs qui fonctionnent"
+
+msgid "Maximum number of links to keep in history:"
+msgstr "Nombre maximum de liens à conserver dans l'historique :"
+
+msgid "Voice recording"
+msgstr "Enregistrement vocal"
+
+msgid "Record in format:"
+msgstr "Enregistrer au format :"
+
+msgid "Audio quality (applies to MP3 and FLAC):"
+msgstr "Qualité audio (s'applique aux formats MP3 et FLAC) :"
+
+msgid "Recording device:"
+msgstr "Périphérique d'enregistrement :"
+
+msgid "Stereo (if the device supports it)"
+msgstr "Stéréo (si l'appareil le permet)"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Recording channels:"
+msgstr "Canaux d'enregistrement :"
+
+msgid "Default what to record:"
+msgstr "Quoi enregistrer par défaut :"
+
+msgid "When recording both microphone and computer audio, save them as separate "
+"tracks by default"
+msgstr "Lorsque vous enregistrez à la fois le microphone et l'audio de "
+"l'ordinateur, les enregistrer sur des pistes séparées par défaut"
+
+msgid "Default microphone volume when recording both (dB):"
+msgstr "Volume par défaut du microphone lors de l'enregistrement des deux (dB) :"
+
+msgid "Default computer audio volume when recording both (dB):"
+msgstr "Volume par défaut de l'audio de l'ordinateur lors de l'enregistrement des "
+"deux (dB) :"
+
+msgid "Path to ffmpeg.exe, used to encode voice recordings to MP3/FLAC (leave "
+"blank to auto-detect from PATH):"
+msgstr "Chemin vers ffmpeg.exe, utilisé pour encoder les enregistrements vocaux en "
+"MP3/FLAC (laisser vide pour la détection automatique via PATH) :"
+
+msgid "Start recording immediately when choosing \"Record a new voice clip\" "
+"(uses your default source, devices, and volumes; press Stop when finished)"
+msgstr "Commencer l'enregistrement immédiatement lors du choix de « Enregistrer un "
+"nouveau clip vocal » (utilise votre source, vos appareils et vos volumes "
+"par défaut; appuyez sur Arrêter lorsque vous avez terminé)"
+
+msgid "Recordings stored on this device"
+msgstr "Enregistrements stockés sur cet appareil"
+
+msgid "&Open recordings folder"
+msgstr "&Ouvrir le dossier des enregistrements"
+
+msgid "&Clear all recordings"
+msgstr "&Effacer tous les enregistrements"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "&Donate to support development"
+msgstr "Faire un &don pour soutenir le développement"
+
+msgid "Could not open the recordings folder: {error}"
+msgstr "Impossible d'ouvrir le dossier des enregistrements : {error}"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "Remove all recordings stored on this device? This cannot be undone."
+msgstr "Supprimer tous les enregistrements stockés sur cet appareil ? Cette action "
+"est irréversible."
+
+msgid "Clear all recordings"
+msgstr "Effacer tous les enregistrements"
+
+msgid "Removed {n} recording(s)."
+msgstr "{n} enregistrement(s) supprimé(s)."
+
+msgid "Cloud Uploader: upload hosts and terms of service"
+msgstr "Cloud Uploader : serveurs de téléversement et conditions d'utilisation"
+
+msgid "I have read and understand the above"
+msgstr "J'ai lu et je comprends ce qui précède"
+
+msgid "&Agree"
+msgstr "&Accepter"
+
+msgid "&Disagree"
+msgstr "&Refuser"
+
+msgid "Please accept the Cloud Uploader terms of service first. Restart NVDA to "
+"see the notice again."
+msgstr "Veuillez d'abord accepter les conditions d'utilisation de Cloud Uploader. "
+"Redémarrez NVDA pour revoir l'avis."
+
+msgid "Still processing the previous recording, please wait"
+msgstr "Traitement de l'enregistrement précédent toujours en cours, veuillez "
+"patienter"
+
+msgid "An upload is already in progress"
+msgstr "Un téléversement est déjà en cours"
+
+msgid "A Cloud Uploader dialog is already open"
+msgstr "Une boîte de dialogue de Cloud Uploader est déjà ouverte"
+
+msgid "The upload history window is already open"
+msgstr "La fenêtre de l'historique des téléversements est déjà ouverte"
+
+msgid "Open the Cloud Uploader menu: upload a file, record and upload, start "
+"background recording, or view upload history. If a background recording is "
+"already running, pressing this again stops it. If every other menu item is "
+"hidden in Settings, this goes straight to choosing a file instead of "
+"opening a one-item menu."
+msgstr "Ouvre le menu de Cloud Uploader : téléverser un fichier, enregistrer et "
+"téléverser, démarrer l'enregistrement en arrière-plan, ou afficher "
+"l'historique des téléversements. Si un enregistrement en arrière-plan est "
+"déjà en cours, appuyer de nouveau l'arrête. Si tous les autres éléments du "
+"menu sont masqués dans les réglages, cela va directement au choix d'un "
+"fichier au lieu d'ouvrir un menu à un seul élément."
+
+msgid "&Upload a file"
+msgstr "&Téléverser un fichier"
+
+msgid "&Background recording"
+msgstr "Enregistrement en &arrière-plan"
+
+msgid "&History"
+msgstr "&Historique"
+
+msgid "NVDA+alt+o menu"
+msgstr "Menu NVDA+alt+o"
+
+msgid "Cloud Uploader recording failed: {error}"
+msgstr "L'enregistrement de Cloud Uploader a échoué : {error}"
+
+msgid "Show previously uploaded files so you can copy, open, or delete their "
+"links. Unassigned by default; also available from the NVDA+alt+o menu."
+msgstr "Affiche les fichiers téléversés précédemment pour que vous puissiez "
+"copier, ouvrir ou supprimer leurs liens. Non assigné par défaut; également "
+"disponible dans le menu NVDA+alt+o."
+
+msgid "Record a new voice clip and upload it. Unassigned by default; also "
+"available from the NVDA+alt+o menu."
+msgstr "Enregistre un nouveau clip vocal et le téléverse. Non assigné par défaut; "
+"également disponible dans le menu NVDA+alt+o."
+
+msgid "Start or stop background voice recording. Unassigned by default; also "
+"available from the NVDA+alt+o menu."
+msgstr "Démarre ou arrête l'enregistrement vocal en arrière-plan. Non assigné par "
+"défaut; également disponible dans le menu NVDA+alt+o."
+
+msgid "Background recording started using system default devices. Press "
+"NVDA+alt+o again to stop."
+msgstr "Enregistrement en arrière-plan démarré avec les appareils par défaut du "
+"système. Appuyez de nouveau sur NVDA+alt+o pour arrêter."
+
+msgid "Background recording started (default microphone). Press NVDA+alt+o again "
+"to stop."
+msgstr "Enregistrement en arrière-plan démarré (microphone par défaut). Appuyez de "
+"nouveau sur NVDA+alt+o pour arrêter."
+
+msgid "Background recording started (default computer audio device). Press "
+"NVDA+alt+o again to stop."
+msgstr "Enregistrement en arrière-plan démarré (périphérique audio de l'ordinateur "
+"par défaut). Appuyez de nouveau sur NVDA+alt+o pour arrêter."
+
+msgid "Background recording started. Press NVDA+alt+o again to stop."
+msgstr "Enregistrement en arrière-plan démarré. Appuyez de nouveau sur NVDA+alt+o "
+"pour arrêter."
+
+msgid "Recording kept without uploading"
+msgstr "Enregistrement conservé sans téléversement"
+
+msgid "Encoding, please wait..."
+msgstr "Encodage, veuillez patienter..."
+
+msgid "Cloud Uploader could not find ffmpeg, so this recording will be uploaded "
+"as a WAV file instead of {format}. If ffmpeg is installed, open NVDA's "
+"settings, go to Cloud Uploader, and set the path to ffmpeg.exe there; "
+"leave it blank to have Cloud Uploader search your PATH and a few common "
+"install locations automatically."
+msgstr "Cloud Uploader n'a pas trouvé ffmpeg, donc cet enregistrement sera "
+"téléversé en fichier WAV au lieu du format {format}. Si ffmpeg est "
+"installé, ouvrez les paramètres de NVDA, allez à Cloud Uploader et "
+"définissez le chemin vers ffmpeg.exe; laissez vide pour que Cloud Uploader "
+"cherche dans votre PATH et dans quelques emplacements d'installation "
+"courants automatiquement."
+
+msgid "ffmpeg not found"
+msgstr "ffmpeg introuvable"
+
+msgid "Encoding to {format} failed, so this recording will be uploaded as a WAV "
+"file instead. ffmpeg reported:\n\n{error}"
+msgstr "L'encodage en {format} a échoué, donc cet enregistrement sera téléversé en "
+"fichier WAV à la place. ffmpeg a signalé :\n\n{error}"
+
+msgid "(no output)"
+msgstr "(aucune sortie)"
+
+msgid "Encoding failed"
+msgstr "L'encodage a échoué"
+
+msgid "All files"
+msgstr "Tous les fichiers"
+
+msgid "How long should the download link stay active?"
+msgstr "Combien de temps le lien de téléchargement doit-il rester actif ?"
+
+msgid "Link expiry"
+msgstr "Expiration du lien"
+
+msgid "Uploading file"
+msgstr "Téléversement du fichier"
+
+msgid "Uploading {fileName}..."
+msgstr "Téléversement de {fileName}..."
+
+msgid "Uploaded {percent}%"
+msgstr "Téléversé {percent} %"
+
+msgid "Upload complete, link copied to clipboard"
+msgstr "Téléversement terminé, lien copié dans le presse-papiers"
+
+msgid "Upload complete"
+msgstr "Téléversement terminé"
+
+msgid "File uploaded"
+msgstr "Fichier téléversé"
+
+msgid "{fileName} uploaded - expires in {expiry}"
+msgstr "{fileName} téléversé - expire dans {expiry}"
+
+msgid "Upload cancelled"
+msgstr "Téléversement annulé"
+
+msgid "Show \"Record\" in the NVDA+alt+o menu"
+msgstr "Afficher « Enregistrer » dans le menu NVDA+alt+o"
+
+msgid "Show \"Background recording\" in the NVDA+alt+o menu"
+msgstr "Afficher « Enregistrement en arrière-plan » dans le menu NVDA+alt+o"
+
+msgid "Show \"History\" in the NVDA+alt+o menu"
+msgstr "Afficher « Historique » dans le menu NVDA+alt+o"
+
+msgid "&View debug log"
+msgstr "Voir le &journal de débogage"
+
+msgid "Cloud Uploader debug log"
+msgstr "Journal de débogage de Cloud Uploader"
+
+msgid "&Copy to clipboard"
+msgstr "&Copier dans le presse-papiers"
+
+msgid "C&lear log"
+msgstr "&Effacer le journal"
+
+msgid "No Cloud Uploader log entries yet this session."
+msgstr "Aucune entrée du journal de Cloud Uploader pour cette session."
+
+msgid "Debug log cleared"
+msgstr "Journal de débogage effacé"
+
+msgid "Exclude NVDA from computer audio (keeps NVDA speaking; recording omits "
+"NVDA audio)"
+msgstr "Exclure NVDA de l'audio de l'ordinateur (NVDA continue de parler; "
+"l'enregistrement omet l'audio de NVDA)"
+
+msgid "Exclude NVDA from computer audio by default (keeps NVDA speaking; "
+"recording omits NVDA audio)"
+msgstr "Exclure NVDA de l'audio de l'ordinateur par défaut (NVDA continue de "
+"parler; l'enregistrement omet l'audio de NVDA)"
+
+msgid "Now recording (NVDA audio excluded from capture)"
+msgstr "Enregistrement en cours (audio de NVDA exclu de la capture)"
+
+msgid "Now recording. Could not exclude NVDA from computer audio (process "
+"loopback unavailable); NVDA will be included in the recording."
+msgstr "Enregistrement en cours. Impossible d'exclure NVDA de l'audio de "
+"l'ordinateur (boucle de processus indisponible); NVDA sera inclus dans "
+"l'enregistrement."
+
+msgid "Background recording started (NVDA audio excluded). Press NVDA+alt+o again "
+"to stop."
+msgstr "Enregistrement en arrière-plan démarré (audio de NVDA exclu). Appuyez de "
+"nouveau sur NVDA+alt+o pour arrêter."
+
+msgid "Background recording started. Could not exclude NVDA from computer audio; "
+"NVDA will be included. Press NVDA+alt+o again to stop."
+msgstr "Enregistrement en arrière-plan démarré. Impossible d'exclure NVDA de "
+"l'audio de l'ordinateur; NVDA sera inclus. Appuyez de nouveau sur "
+"NVDA+alt+o pour arrêter."
+
+msgid "Start recording immediately when choosing \"Record a new voice clip\" "
+"(uses your default source, devices, and volumes; press Stop when finished)"
+msgstr "Commencer l'enregistrement immédiatement lors du choix de « Enregistrer un "
+"nouveau clip vocal » (utilise votre source, vos appareils et vos volumes "
+"par défaut; appuyez sur Arrêter lorsque vous avez terminé)"
+
+msgid "Cloud Uploader sends files to free, independently-operated third-party "
+"hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, "
+"temp.sh, and tmpfile.link), not a service run by this add-on. Each host "
+"has its own file size limits, content rules, and retention time, and "
+"violating a host's rules can get your uploads deleted and your IP address "
+"blocked from that host.\n\nIn short: only upload content you have the "
+"right to share, that is legal, and that is reasonably sized. Do not rely "
+"on any of these hosts for anything sensitive, permanent, or "
+"high-volume.\n\nFull details for each host, including exact size limits "
+"and banned content, are in this add-on's help."
+msgstr "Cloud Uploader envoie des fichiers vers des serveurs tiers gratuits et "
+"indépendants (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, "
+"x0.at, temp.sh et tmpfile.link), et non vers un service exploité par ce "
+"module. Chaque serveur a ses propres limites de taille de fichier, règles "
+"de contenu et durée de conservation, et enfreindre les règles d'un serveur "
+"peut entraîner la suppression de vos téléversements et le blocage de votre "
+"adresse IP sur ce serveur.\n\nEn résumé : téléversez uniquement du contenu "
+"que vous avez le droit de partager, qui est légal et de taille "
+"raisonnable. Ne comptez sur aucun de ces serveurs pour quoi que ce soit de "
+"sensible, de permanent ou de volumineux.\n\nLes détails complets pour "
+"chaque serveur, y compris les limites de taille exactes et les contenus "
+"interdits, figurent dans l'aide de cette extension."
+
+msgid "Default retention (starts at 15 days, each download adds 3 days, up to 45 "
+"days)"
+msgstr "Conservation par défaut (commence à 15 jours, chaque téléchargement ajoute "
+"3 jours, jusqu'à 45 jours)"
+
+msgid "Depends on file size (3 to 100 days, larger files are kept for less time)"
+msgstr "Dépend de la taille du fichier (de 3 à 100 jours, les fichiers plus gros "
+"sont conservés moins longtemps)"
+
+msgid "Buzzheavier - download page (not a direct link), keeps your original file "
+"name, kept 15 days and extended by downloads"
+msgstr "Buzzheavier : page de téléchargement (pas un lien direct), conserve le nom "
+"d'origine de votre fichier, conservé 15 jours et prolongé par les "
+"téléchargements"
+
+msgid "x0.at - direct download link, keeps your file name, kept 3 to 100 days "
+"depending on file size"
+msgstr "x0.at : lien de téléchargement direct, conserve le nom de votre fichier, "
+"conservé de 3 à 100 jours selon la taille du fichier"
+
+msgid "Could not open {device}, recording the other source only"
+msgstr "Impossible d'ouvrir {device}, enregistrement de l'autre source seulement"
+
+msgid "Could not start computer audio, recording the microphone only"
+msgstr "Impossible de démarrer l'audio de l'ordinateur, enregistrement du "
+"microphone seulement"
+
+msgid "Could not start the microphone, recording computer audio only"
+msgstr "Impossible de démarrer le microphone, enregistrement de l'audio de "
+"l'ordinateur seulement"
+
+msgid "computer audio"
+msgstr "l'audio de l'ordinateur"
+
+msgid "the microphone"
+msgstr "le microphone"
+
+msgid "Warning: no computer audio was captured, even though NVDA exclusion was "
+"on. That part of the recording may be silent - check the debug log for "
+"details."
+msgstr "Avertissement : aucun audio de l'ordinateur n'a été capturé, même si "
+"l'exclusion de NVDA était activée. Cette partie de l'enregistrement peut "
+"être silencieuse - consultez le journal de débogage pour plus de détails."
+
+msgid "device unavailable"
+msgstr "appareil indisponible"
+
+msgid "Note: NVDA exclusion stopped working partway through this recording, so "
+"NVDA's own speech may be included in the computer audio."
+msgstr "Remarque : l'exclusion de NVDA a cessé de fonctionner en cours "
+"d'enregistrement, donc la voix de NVDA peut être incluse dans l'audio de "
+"l'ordinateur."
+
+msgid "That is not a YouTube link, a file, or a folder."
+msgstr "Ce n'est ni un lien YouTube, ni un fichier, ni un dossier."
+
+msgid "A YouTube download is already in progress"
+msgstr "Un téléchargement YouTube est déjà en cours"
+
+msgid "Cloud Uploader needs yt-dlp, a small free tool, to download audio from "
+"YouTube. Download the latest version from GitHub now? It will be stored in "
+"Cloud Uploader's data folder and updated automatically when YouTube "
+"changes break it."
+msgstr "Cloud Uploader a besoin de yt-dlp, un petit outil gratuit, pour "
+"télécharger l'audio de YouTube. Télécharger la dernière version depuis "
+"GitHub maintenant ? Elle sera stockée dans le dossier de données de Cloud "
+"Uploader et mise à jour automatiquement lorsque les changements de YouTube "
+"la rendront obsolète."
+
+msgid "Download yt-dlp?"
+msgstr "Télécharger yt-dlp ?"
+
+msgid "Cloud Uploader could not find ffmpeg, so this audio will be downloaded in "
+"its original format (usually Opus) and uploaded that way, even though "
+"\"Convert YouTube audio to MP3\" is checked. If ffmpeg is installed, open "
+"NVDA's settings, go to Cloud Uploader, and set the path to ffmpeg.exe "
+"there; leave it blank to have Cloud Uploader search your PATH and a few "
+"common install locations automatically."
+msgstr "Cloud Uploader n'a pas trouvé ffmpeg, donc cet audio sera téléchargé dans "
+"son format d'origine (généralement Opus) et téléversé tel quel, même si la "
+"case « Convertir l'audio YouTube en MP3 » est cochée. Si ffmpeg est "
+"installé, ouvre les paramètres de NVDA, va dans Cloud Uploader et indique "
+"le chemin vers ffmpeg.exe ; laisse-le vide pour que Cloud Uploader cherche "
+"dans ton PATH et dans quelques emplacements courants automatiquement."
+
+msgid "YouTube download"
+msgstr "Téléchargement YouTube"
+
+msgid "Downloading audio from YouTube..."
+msgstr "Téléchargement de l'audio de YouTube..."
+
+msgid "Downloading yt-dlp..."
+msgstr "Téléchargement de yt-dlp..."
+
+msgid "Downloading yt-dlp: {percent}%"
+msgstr "Téléchargement de yt-dlp : {percent} %"
+
+msgid "Downloading audio: {percent}%"
+msgstr "Téléchargement de l'audio : {percent} %"
+
+msgid "Converting to MP3..."
+msgstr "Conversion en MP3..."
+
+msgid "yt-dlp looks out of date, updating it..."
+msgstr "yt-dlp semble obsolète, mise à jour en cours..."
+
+msgid "yt-dlp finished but no audio file was created."
+msgstr "yt-dlp a terminé, mais aucun fichier audio n'a été créé."
+
+msgid "Download complete, choose where to upload it"
+msgstr "Téléchargement terminé, choisissez où le téléverser"
+
+msgid "Could not download the audio from YouTube: {error}"
+msgstr "Impossible de télécharger l'audio de YouTube : {error}"
+
+msgid "YouTube download failed"
+msgstr "Le téléchargement YouTube a échoué"
+
+msgid "YouTube download cancelled"
+msgstr "Téléchargement YouTube annulé"
+
+msgid "YouTube downloads"
+msgstr "Téléchargements YouTube"
+
+msgid "Convert YouTube audio to MP3"
+msgstr "Convertir l'audio YouTube en MP3"
+
+msgid "yt-dlp version: {version}"
+msgstr "Version de yt-dlp : {version}"
+
+msgid "yt-dlp is not installed yet. It will be downloaded the first time you "
+"paste a YouTube link."
+msgstr "yt-dlp n'est pas encore installé. Il sera téléchargé la première fois que "
+"vous collerez un lien YouTube."
+
+msgid "&Check for yt-dlp updates"
+msgstr "&Vérifier les mises à jour de yt-dlp"
+
+msgid "Checking for yt-dlp updates, please wait..."
+msgstr "Recherche de mises à jour de yt-dlp, veuillez patienter..."
+
+msgid "Could not check for yt-dlp updates. Check your internet connection and try "
+"again."
+msgstr "Impossible de rechercher les mises à jour de yt-dlp. Vérifiez votre "
+"connexion Internet et réessayez."
+
+msgid "yt-dlp is up to date (version {version})."
+msgstr "yt-dlp est à jour (version {version})."
+
+msgid "Could not update yt-dlp: {error}"
+msgstr "Impossible de mettre à jour yt-dlp : {error}"
+
+msgid "yt-dlp updated to version {version}."
+msgstr "yt-dlp mis à jour vers la version {version}."
+
+msgid "Cloud Uploader could not find ffmpeg, a small free tool it uses to encode "
+"audio. Download the latest version now? It is about 120 MB, comes from "
+"gyan.dev, and will be stored in Cloud Uploader's data folder."
+msgstr "Cloud Uploader n'a pas trouvé ffmpeg, un petit outil gratuit qu'il utilise "
+"pour encoder l'audio. Télécharger la dernière version maintenant ? Elle "
+"fait environ 120 Mo, provient de gyan.dev et sera stockée dans le dossier "
+"de données de Cloud Uploader."
+
+msgid "Download ffmpeg?"
+msgstr "Télécharger ffmpeg ?"
+
+msgid "An ffmpeg download is already in progress"
+msgstr "Un téléchargement de ffmpeg est déjà en cours"
+
+msgid "Could not download ffmpeg: {error}"
+msgstr "Impossible de télécharger ffmpeg : {error}"
+
+msgid "Downloading ffmpeg"
+msgstr "Téléchargement de ffmpeg"
+
+msgid "Downloading ffmpeg..."
+msgstr "Téléchargement de ffmpeg..."
+
+msgid "Downloading ffmpeg: {percent}%"
+msgstr "Téléchargement de ffmpeg : {percent} %"
+
+msgid "ffmpeg downloaded and ready to use."
+msgstr "ffmpeg téléchargé et prêt à l'emploi."
+
+msgid "ffmpeg download cancelled"
+msgstr "Téléchargement de ffmpeg annulé"
+
+msgid "ffmpeg version: {version}"
+msgstr "Version de ffmpeg : {version}"
+
+msgid "ffmpeg is not installed yet. It is needed to encode voice recordings to "
+"MP3 or FLAC and to convert YouTube audio to MP3."
+msgstr "ffmpeg n'est pas encore installé. Il est nécessaire pour encoder les "
+"enregistrements vocaux en MP3 ou FLAC et pour convertir l'audio YouTube en "
+"MP3."
+
+msgid "&Download ffmpeg"
+msgstr "Télécharger &ffmpeg"
+
+msgid "The ffmpeg download did not contain ffmpeg.exe."
+msgstr "Le téléchargement de ffmpeg ne contenait pas ffmpeg.exe."
+
+msgid "The downloaded ffmpeg could not be run."
+msgstr "Le ffmpeg téléchargé n'a pas pu être exécuté."
+
+msgid "{summary} The Windows 7 version of yt-dlp is frozen at version {version} "
+"and cannot be updated."
+msgstr "{summary} La version de yt-dlp pour Windows 7 est figée à la version "
+"{version} et ne peut pas être mise à jour."
+
+msgid "yt-dlp is up to date (version {version}, the newest version that supports "
+"Windows 7)."
+msgstr "yt-dlp est à jour (version {version}, la version la plus récente "
+"compatible avec Windows 7)."
+
+msgid "(newest version for Windows 7)"
+msgstr "(version la plus récente pour Windows 7)"
+
+msgid "Since you're using Windows 7, I need one other tool called QuickJS to "
+"download audio from YouTube. Do you want to download it now? It is a small "
+"free tool, about 2 MB, from GitHub, and will be stored in Cloud Uploader's "
+"data folder."
+msgstr "Comme vous utilisez Windows 7, j'ai besoin d'un autre outil appelé QuickJS "
+"pour télécharger l'audio de YouTube. Voulez-vous le télécharger maintenant "
+"? C'est un petit outil gratuit, d'environ 2 Mo, provenant de GitHub, et il "
+"sera stocké dans le dossier de données de Cloud Uploader."
+
+msgid "Download QuickJS?"
+msgstr "Télécharger QuickJS ?"
+
+msgid "YouTube downloads on Windows 7 need QuickJS, a small free tool that solves "
+"YouTube's puzzles before the audio can be downloaded. Without it, YouTube "
+"downloads will not work on this computer."
+msgstr "Les téléchargements YouTube sur Windows 7 nécessitent QuickJS, un petit "
+"outil gratuit qui résout les énigmes de YouTube avant que l'audio puisse "
+"être téléchargé. Sans lui, les téléchargements YouTube ne fonctionneront "
+"pas sur cet ordinateur."
+
+msgid "QuickJS not found"
+msgstr "QuickJS introuvable"
+
+msgid "Could not set up QuickJS: {error}"
+msgstr "Impossible de configurer QuickJS : {error}"
+
+msgid "A QuickJS setup is already in progress"
+msgstr "Une configuration de QuickJS est déjà en cours"
+
+msgid "Downloading QuickJS: {percent}%"
+msgstr "Téléchargement de QuickJS : {percent} %"
+
+msgid "Downloading QuickJS"
+msgstr "Téléchargement de QuickJS"
+
+msgid "Downloading QuickJS..."
+msgstr "Téléchargement de QuickJS..."
+
+msgid "The downloaded QuickJS could not be run."
+msgstr "Le QuickJS téléchargé n'a pas pu être exécuté."
+
+msgid "QuickJS is ready to use."
+msgstr "QuickJS est prêt à l'emploi."
+
+msgid "QuickJS setup cancelled"
+msgstr "Configuration de QuickJS annulée"
+
+msgid "QuickJS version: {version}"
+msgstr "Version de QuickJS : {version}"
+
+msgid "QuickJS is not installed yet. It is needed for YouTube downloads on "
+"Windows 7."
+msgstr "QuickJS n'est pas encore installé. Il est nécessaire pour les "
+"téléchargements YouTube sur Windows 7."
+
+msgid "&Download QuickJS"
+msgstr "&Télécharger QuickJS"
+
+msgid "Cloud Uploader needs yt-dlp, a small free tool, to download audio from "
+"YouTube. Download the Windows 7 build (an unofficial build made for "
+"Windows 7) from GitHub now? It will be stored in Cloud Uploader's data "
+"folder and updated automatically when YouTube changes break it."
+msgstr "Cloud Uploader a besoin de yt-dlp, un petit outil gratuit, pour "
+"télécharger l'audio de YouTube. Télécharger maintenant la version pour "
+"Windows 7 (une version non officielle conçue pour Windows 7) depuis GitHub "
+"? Elle sera stockée dans le dossier de données de Cloud Uploader et mise à "
+"jour automatiquement lorsque les changements de YouTube la rendront "
+"obsolète."
+
+msgid "The Windows 7 build of yt-dlp could not be downloaded, so the older "
+"official version {version} was installed instead. It may not work with "
+"current YouTube."
+msgstr "La version de yt-dlp pour Windows 7 n'a pas pu être téléchargée, donc "
+"l'ancienne version officielle {version} a été installée à la place. Elle "
+"peut ne pas fonctionner avec le YouTube actuel."
+
+msgid "yt-dlp updated to version {version}. The Windows 7 build could not be "
+"downloaded, so the older official version was installed instead. It may "
+"not work with current YouTube."
+msgstr "yt-dlp mis à jour vers la version {version}. La version pour Windows 7 n'a "
+"pas pu être téléchargée, donc l'ancienne version officielle a été "
+"installée à la place. Elle peut ne pas fonctionner avec le YouTube actuel."
+
+msgid "ffmpeg version: checked when needed"
+msgstr "Version de ffmpeg : vérifiée en cas de besoin"
+
+msgid "QuickJS version: checked when needed"
+msgstr "Version de QuickJS : vérifiée en cas de besoin"
+
+msgid "yt-dlp version: checked when needed"
+msgstr "Version de yt-dlp : vérifiée en cas de besoin"
+
+msgid "yt-dlp is already up to date, but the download still failed: {summary}"
+msgstr "yt-dlp est déjà à jour, mais le téléchargement a quand même échoué : "
+"{summary}"
+
+msgid "Conversion needs ffmpeg. Without ffmpeg, the audio downloads in its "
+"original format (usually Opus) and is uploaded that way, even when this "
+"box is checked."
+msgstr "La conversion nécessite ffmpeg. Sans ffmpeg, l'audio est téléchargé dans "
+"son format d'origine (généralement Opus) et téléversé tel quel, même si "
+"cette case est cochée."
+
+msgid "Unknown error"
+msgstr "Erreur inconnue"
+
+msgid "Upload of {fileName} failed"
+msgstr "L'envoi de {fileName} a échoué"
+
+msgid "Retrying upload of {fileName}..."
+msgstr "Nouvelle tentative d'envoi de {fileName}..."
+
+msgid "temp.sh - download page (not a direct link), keeps your file name, kept 3 "
+"days"
+msgstr "temp.sh : page de téléchargement (pas un lien direct), conserve le nom de "
+"votre fichier, conservé 3 jours"
+
+msgid "tmpfile.link - direct download link, keeps your file name, kept 7 days, "
+"files up to 100 MB"
+msgstr "tmpfile.link : lien de téléchargement direct, conserve le nom de votre "
+"fichier, conservé 7 jours, fichiers jusqu'à 100 Mo"
+
+msgid "Default retention (kept 3 days)"
+msgstr "Conservation par défaut (conservé 3 jours)"
+
+msgid "Default retention (kept 7 days)"
+msgstr "Conservation par défaut (conservé 7 jours)"
+
+msgid "Select a file to upload"
+msgstr "Sélectionnez un fichier à téléverser"
+
+msgid "Downloading audio from YouTube."
+msgstr "Téléchargement de l'audio YouTube."
+
+msgid "The file picker downloaded the YouTube web page instead of the video, and "
+"the video could not be read from that page, so nothing was uploaded."
+msgstr "Le sélecteur de fichiers a téléchargé la page web YouTube au lieu de la "
+"vidéo, et la vidéo n'a pas pu être lue depuis cette page, donc rien n'a "
+"été téléversé."
+
+msgid "Could not read the YouTube link"
+msgstr "Impossible de lire le lien YouTube"
+
+msgid "Upload a file"
+msgstr "Téléverser un fichier"
+
+msgid "Paste a file path, a folder path, or a YouTube link, or browse for a file:"
+msgstr "Collez le chemin d'un fichier, d'un dossier ou un lien YouTube, ou "
+"parcourez vos fichiers :"
+
+msgid "&Browse..."
+msgstr "&Parcourir..."
+
+msgid "ffmpeg did not finish in time and was stopped."
+msgstr "ffmpeg ne s'est pas terminé à temps et a été arrêté."
+
+msgid "Keep the downloaded YouTube audio after uploading"
+msgstr "Conserver l'audio YouTube téléchargé après le téléversement"
+
+msgid "Converting to MP3: {percent}%"
+msgstr "Conversion en MP3 : {percent} %"
+
+msgid "Could not convert the downloaded audio to MP3: {error}"
+msgstr "Impossible de convertir l'audio téléchargé en MP3 : {error}"
+
+msgid "YouTube conversion failed"
+msgstr "Échec de la conversion YouTube"
+

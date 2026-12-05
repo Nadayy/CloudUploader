@@ -87,7 +87,7 @@ msgid "Could not prepare the recording buffer (error {code})"
 msgstr "No se pudo preparar el búfer de grabación (error {code})"
 
 msgid "Could not queue the recording buffer (error {code})"
-msgstr "No se pudo encolar el búfer de grabación (error {code})"
+msgstr "No se pudo poner en cola el búfer de grabación (error {code})"
 
 msgid "Could not start recording (error {code})"
 msgstr "No se pudo iniciar la grabación (error {code})"
@@ -161,7 +161,7 @@ msgid ""
 "days"
 msgstr ""
 "Gofile: conserva el nombre original de tu archivo en una página de descarga,"
-" se guarda unos 10 días"
+" se conserva unos 10 días"
 
 msgid "Catbox (catbox.moe) - permanent storage, but renames your file"
 msgstr ""
@@ -181,10 +181,10 @@ msgid "Upload host"
 msgstr "Servidor de subida"
 
 msgid "Which host should this file be uploaded to?"
-msgstr "¿A qué servidor se debe subir este archivo?"
+msgstr "¿A qué servidor quieres subir este archivo?"
 
-msgid "&Check server status"
-msgstr "&Verificar estado del servidor"
+msgid "&Check which hosts are up"
+msgstr "&Verificar qué servidores están en línea"
 
 msgid "&OK"
 msgstr "&Aceptar"
@@ -192,8 +192,8 @@ msgstr "&Aceptar"
 msgid "Cancel"
 msgstr "Cancelar"
 
-msgid "Checking server status, please wait..."
-msgstr "Verificando el estado del servidor, un momento..."
+msgid "Checking which hosts are up, please wait..."
+msgstr "Verificando qué servidores están en línea, un momento..."
 
 msgid "{label} - working"
 msgstr "{label} - funcionando"
@@ -539,12 +539,12 @@ msgid "Default upload host:"
 msgstr "Servidor de subida predeterminado:"
 
 msgid "Automatically copy the link and skip the confirmation dialog"
-msgstr "Copiar el enlace automáticamente y omitir el cuadro de confirmación"
+msgstr "Copiar el enlace automáticamente, sin mostrar el cuadro de confirmación"
 
-msgid "After checking server status, show only the hosts that are working"
+msgid "After checking which hosts are up, show only the hosts that are working"
 msgstr ""
-"Después de verificar el estado del servidor, mostrar solo los servidores que"
-" funcionan"
+"Después de verificar qué servidores están en línea, mostrar solo los "
+"servidores que funcionan"
 
 msgid "Maximum number of links to keep in history:"
 msgstr "Número máximo de enlaces a conservar en el historial:"
@@ -609,7 +609,7 @@ msgid "&Open recordings folder"
 msgstr "&Abrir carpeta de grabaciones"
 
 msgid "&Clear all recordings"
-msgstr "&Borrar todas las grabaciones"
+msgstr "Borrar &todas las grabaciones"
 
 msgid "Other"
 msgstr "Otro"
@@ -654,7 +654,7 @@ msgstr ""
 "para ver el aviso de nuevo."
 
 msgid "Still processing the previous recording, please wait"
-msgstr "Todavía se está procesando la grabación anterior, dame un momento"
+msgstr "Todavía se está procesando la grabación anterior, un momento"
 
 msgid "An upload is already in progress"
 msgstr "Ya hay una subida en curso"
@@ -674,7 +674,7 @@ msgid ""
 msgstr ""
 "Abre el menú de Cloud Uploader: subir un archivo, grabar y subir, iniciar "
 "grabación en segundo plano, o ver el historial de subidas. Si ya hay una "
-"grabación en segundo plano en curso, al volver a presionar esto se detiene. "
+"grabación en segundo plano en curso, si lo presionas de nuevo, se detiene. "
 "Si todos los demás elementos del menú están ocultos en Configuración, esto "
 "va directamente a elegir un archivo en lugar de abrir un menú de un solo "
 "elemento."
@@ -745,15 +745,6 @@ msgstr ""
 msgid "Recording kept without uploading"
 msgstr "Grabación conservada sin subir"
 
-msgid "What would you like to upload?"
-msgstr "¿Qué te gustaría subir?"
-
-msgid "Choose an existing file from disk"
-msgstr "Elegir un archivo existente del disco"
-
-msgid "Record a new voice clip"
-msgstr "Grabar un nuevo clip de voz"
-
 msgid "Encoding, please wait..."
 msgstr "Codificando, un momento..."
 
@@ -766,9 +757,9 @@ msgid ""
 msgstr ""
 "Cloud Uploader no pudo encontrar ffmpeg, así que esta grabación se subirá "
 "como archivo WAV en lugar de {format}. Si tienes ffmpeg instalado, abre la "
-"configuración de NVDA, ve a Cloud Uploader y ahí establece la ruta a "
-"ffmpeg.exe; déjalo en blanco para que Cloud Uploader busque en tu PATH y "
-"algunas ubicaciones comunes automáticamente."
+"configuración de NVDA, ve a Cloud Uploader y escribe ahí la ruta a "
+"ffmpeg.exe; deja el campo en blanco para que Cloud Uploader busque en tu "
+"PATH y en algunas ubicaciones comunes de forma automática."
 
 msgid "ffmpeg not found"
 msgstr "No se encontró ffmpeg"
@@ -788,14 +779,11 @@ msgstr "(sin salida)"
 msgid "Encoding failed"
 msgstr "La codificación falló"
 
-msgid "Select a file to upload"
-msgstr "Selecciona un archivo para subir"
-
 msgid "All files"
 msgstr "Todos los archivos"
 
 msgid "How long should the download link stay active?"
-msgstr "¿Cuánto tiempo debe estar activo el enlace de descarga?"
+msgstr "¿Cuánto tiempo quieres que esté activo el enlace de descarga?"
 
 msgid "Link expiry"
 msgstr "Expiración del enlace"
@@ -808,9 +796,6 @@ msgstr "Subiendo {fileName}..."
 
 msgid "Uploaded {percent}%"
 msgstr "Subido {percent}%"
-
-msgid "Uploaded {percent} percent"
-msgstr "Subido {percent} por ciento"
 
 msgid "Upload complete, link copied to clipboard"
 msgstr "Subida completa, enlace copiado al portapapeles"
@@ -875,14 +860,14 @@ msgid ""
 "Now recording. Could not exclude NVDA from computer audio (process loopback "
 "unavailable); NVDA will be included in the recording."
 msgstr ""
-"Grabando ahora. No se pudo excluir NVDA del audio de la computadora (bucle "
-"de proceso no disponible); NVDA se incluirá en la grabación."
+"Grabando ahora. No se pudo excluir NVDA del audio de la computadora (la "
+"captura de proceso no está disponible); NVDA se incluirá en la grabación."
 
 msgid ""
 "Background recording started (NVDA audio excluded). Press NVDA+alt+o again "
 "to stop."
 msgstr ""
-"Grabación en segundo plano iniciada (audio de NVDA excluido). Pulsa "
+"Grabación en segundo plano iniciada (audio de NVDA excluido). Presiona "
 "NVDA+alt+o de nuevo para detenerla."
 
 msgid ""
@@ -890,28 +875,42 @@ msgid ""
 "NVDA will be included. Press NVDA+alt+o again to stop."
 msgstr ""
 "Grabación en segundo plano iniciada. No se pudo excluir NVDA del audio de la"
-" computadora; NVDA se incluirá. Pulsa NVDA+alt+o de nuevo para detenerla."
+" computadora; NVDA se incluirá. Presiona NVDA+alt+o de nuevo para detenerla."
 
 msgid ""
 "Start recording immediately when choosing \"Record a new voice clip\" (uses "
 "your default source, devices, and volumes; press Stop when finished)"
 msgstr ""
-"Iniciar la grabación de inmediato al elegir \"Grabar un nuevo clip de voz\" "
-"(usa la fuente, dispositivos y volúmenes predeterminados; pulsa Detener al "
-"terminar)"
+"Empezar a grabar de inmediato al elegir \"Grabar un nuevo clip de voz\" "
+"(usa tu fuente, dispositivos y volúmenes predeterminados; presiona Detener "
+"al terminar)"
 
-msgid ""
-"Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, and x0.at), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n"
+msgid "Cloud Uploader sends files to free, independently-operated third-party "
+"hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, "
+"temp.sh, and tmpfile.link), not a service run by this add-on. Each host "
+"has its own file size limits, content rules, and retention time, and "
+"violating a host's rules can get your uploads deleted and your IP address "
+"blocked from that host.\n"
 "\n"
-"In short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n"
+"In short: only upload content you have the right to share, that is legal, "
+"and that is reasonably sized. Do not rely on any of these hosts for "
+"anything sensitive, permanent, or high-volume.\n"
 "\n"
-"Full details for each host, including exact size limits and banned content, are in this add-on's documentation (NVDA menu > Help > Add-on Help, or the readme in the add-on's folder)."
-msgstr ""
-"Cloud Uploader envía archivos a servidores gratuitos e independientes (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier y x0.at), no a un servicio operado por este complemento. Cada servidor tiene sus propios límites de tamaño, reglas de contenido y tiempo de retención, y violar las reglas de un servidor puede hacer que borren tus archivos y bloqueen tu dirección IP.\n"
+"Full details for each host, including exact size limits and banned "
+"content, are in this add-on's help."
+msgstr "Cloud Uploader envía archivos a servidores gratuitos e independientes "
+"(Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh y "
+"tmpfile.link), no a un servicio operado por este complemento. Cada "
+"servidor tiene sus propios límites de tamaño, reglas de contenido y tiempo "
+"de retención, y violar las reglas de un servidor puede hacer que borren "
+"tus archivos y bloqueen tu dirección IP.\n"
 "\n"
-"En resumen: sube solo contenido que tengas derecho a compartir, que sea legal, y de tamaño razonable. No dependas de ninguno de estos servidores para nada sensible, permanente o de gran volumen.\n"
+"En resumen: sube solo contenido que tengas derecho a compartir, que sea "
+"legal, y de tamaño razonable. No dependas de ninguno de estos servidores "
+"para nada sensible, permanente o de gran volumen.\n"
 "\n"
-"Los detalles completos de cada servidor, incluyendo límites exactos y contenido prohibido, están en la documentación de este complemento (menú de NVDA > Ayuda > Ayuda del complemento, o el archivo readme en la carpeta del complemento)."
+"Los detalles completos de cada servidor, incluidos los límites exactos de "
+"tamaño y el contenido prohibido, están en la ayuda de este complemento."
 
 msgid ""
 "Default retention (starts at 15 days, each download adds 3 days, up to 45 "
@@ -962,9 +961,9 @@ msgid ""
 "Warning: no computer audio was captured, even though NVDA exclusion was on. "
 "That part of the recording may be silent - check the debug log for details."
 msgstr ""
-"Advertencia: no se capturó audio del equipo, aunque la exclusión de NVDA "
-"estaba activada. Esa parte de la grabación podría estar en silencio; "
-"consulte el registro de depuración para más detalles."
+"Advertencia: no se capturó audio de la computadora, aunque la exclusión de "
+"NVDA estaba activada. Esa parte de la grabación podría estar en silencio; "
+"consulta el registro de depuración para más detalles."
 
 msgid "device unavailable"
 msgstr "dispositivo no disponible"
@@ -974,4 +973,266 @@ msgid ""
 "NVDA's own speech may be included in the computer audio."
 msgstr ""
 "Nota: la exclusión de NVDA dejó de funcionar a mitad de esta grabación, así "
-"que la voz de NVDA podría estar incluida en el audio del equipo."
+"que la voz de NVDA podría estar incluida en el audio de la computadora."
+
+msgid "That is not a YouTube link, a file, or a folder."
+msgstr "Eso no es un enlace de YouTube, un archivo ni una carpeta."
+
+msgid "A YouTube download is already in progress"
+msgstr "Ya hay una descarga de YouTube en curso"
+
+msgid "Cloud Uploader needs yt-dlp, a small free tool, to download audio from YouTube. Download the latest version from GitHub now? It will be stored in Cloud Uploader's data folder and updated automatically when YouTube changes break it."
+msgstr "Cloud Uploader necesita yt-dlp, una herramienta pequeña y gratuita, para descargar audio de YouTube. ¿Descargar ahora la última versión desde GitHub? Se guardará en la carpeta de datos de Cloud Uploader y se actualizará automáticamente cuando los cambios de YouTube la dejen obsoleta."
+
+msgid "Download yt-dlp?"
+msgstr "¿Descargar yt-dlp?"
+
+msgid "Cloud Uploader could not find ffmpeg, so this audio will be downloaded in its original format (usually Opus) and uploaded that way, even though \"Convert YouTube audio to MP3\" is checked. If ffmpeg is installed, open NVDA's settings, go to Cloud Uploader, and set the path to ffmpeg.exe there; leave it blank to have Cloud Uploader search your PATH and a few common install locations automatically."
+msgstr "Cloud Uploader no encontró ffmpeg, así que este audio se descargará en su formato original (normalmente Opus) y se subirá así, aunque la casilla «Convertir el audio de YouTube a MP3» esté marcada. Si tienes ffmpeg instalado, abre la configuración de NVDA, ve a Cloud Uploader y pon ahí la ruta a ffmpeg.exe; déjala en blanco para que Cloud Uploader busque en tu PATH y en algunas ubicaciones comunes automáticamente."
+
+msgid "YouTube download"
+msgstr "Descarga de YouTube"
+
+msgid "Downloading audio from YouTube..."
+msgstr "Descargando audio de YouTube..."
+
+msgid "Downloading yt-dlp..."
+msgstr "Descargando yt-dlp..."
+
+msgid "Downloading yt-dlp: {percent}%"
+msgstr "Descargando yt-dlp: {percent}%"
+
+msgid "Downloading audio: {percent}%"
+msgstr "Descargando audio: {percent}%"
+
+msgid "Converting to MP3..."
+msgstr "Convirtiendo a MP3..."
+
+msgid "yt-dlp looks out of date, updating it..."
+msgstr "yt-dlp parece desactualizado, lo estoy actualizando..."
+
+msgid "yt-dlp finished but no audio file was created."
+msgstr "yt-dlp terminó pero no se creó ningún archivo de audio."
+
+msgid "Download complete, choose where to upload it"
+msgstr "Descarga completa, elige dónde subirlo"
+
+msgid "Could not download the audio from YouTube: {error}"
+msgstr "No se pudo descargar el audio de YouTube: {error}"
+
+msgid "YouTube download failed"
+msgstr "La descarga de YouTube falló"
+
+msgid "YouTube download cancelled"
+msgstr "Descarga de YouTube cancelada"
+
+msgid "YouTube downloads"
+msgstr "Descargas de YouTube"
+
+msgid "Convert YouTube audio to MP3"
+msgstr "Convertir el audio de YouTube a MP3"
+
+msgid "yt-dlp version: {version}"
+msgstr "Versión de yt-dlp: {version}"
+
+msgid "yt-dlp is not installed yet. It will be downloaded the first time you paste a YouTube link."
+msgstr "yt-dlp aún no está instalado. Se descargará la primera vez que pegues un enlace de YouTube."
+
+msgid "&Check for yt-dlp updates"
+msgstr "&Buscar actualizaciones de yt-dlp"
+
+msgid "Checking for yt-dlp updates, please wait..."
+msgstr "Buscando actualizaciones de yt-dlp, espera..."
+
+msgid "Could not check for yt-dlp updates. Check your internet connection and try again."
+msgstr "No se pudo buscar actualizaciones de yt-dlp. Revisa tu conexión a internet e inténtalo de nuevo."
+
+msgid "yt-dlp is up to date (version {version})."
+msgstr "yt-dlp está actualizado (versión {version})."
+
+msgid "Could not update yt-dlp: {error}"
+msgstr "No se pudo actualizar yt-dlp: {error}"
+
+msgid "yt-dlp updated to version {version}."
+msgstr "yt-dlp actualizado a la versión {version}."
+
+msgid "Cloud Uploader could not find ffmpeg, a small free tool it uses to encode audio. Download the latest version now? It is about 120 MB, comes from gyan.dev, and will be stored in Cloud Uploader's data folder."
+msgstr "Cloud Uploader no encontró ffmpeg, una herramienta pequeña y gratuita que usa para codificar audio. ¿Descargar la versión más reciente ahora? Son unos 120 MB, viene de gyan.dev y se guardará en la carpeta de datos de Cloud Uploader."
+
+msgid "Download ffmpeg?"
+msgstr "¿Descargar ffmpeg?"
+
+msgid "An ffmpeg download is already in progress"
+msgstr "Ya hay una descarga de ffmpeg en curso"
+
+msgid "Could not download ffmpeg: {error}"
+msgstr "No se pudo descargar ffmpeg: {error}"
+
+msgid "Downloading ffmpeg"
+msgstr "Descargando ffmpeg"
+
+msgid "Downloading ffmpeg..."
+msgstr "Descargando ffmpeg..."
+
+msgid "Downloading ffmpeg: {percent}%"
+msgstr "Descargando ffmpeg: {percent}%"
+
+msgid "ffmpeg downloaded and ready to use."
+msgstr "ffmpeg descargado y listo para usar."
+
+msgid "ffmpeg download cancelled"
+msgstr "Descarga de ffmpeg cancelada"
+
+msgid "ffmpeg version: {version}"
+msgstr "Versión de ffmpeg: {version}"
+
+msgid "ffmpeg is not installed yet. It is needed to encode voice recordings to MP3 or FLAC and to convert YouTube audio to MP3."
+msgstr "ffmpeg aún no está instalado. Se necesita para codificar grabaciones de voz a MP3 o FLAC y para convertir audio de YouTube a MP3."
+
+msgid "&Download ffmpeg"
+msgstr "Descargar &ffmpeg"
+
+msgid "The ffmpeg download did not contain ffmpeg.exe."
+msgstr "La descarga de ffmpeg no contenía ffmpeg.exe."
+
+msgid "The downloaded ffmpeg could not be run."
+msgstr "El ffmpeg descargado no se pudo ejecutar."
+
+msgid "{summary} The Windows 7 version of yt-dlp is frozen at version {version} and cannot be updated."
+msgstr "{summary} La versión de yt-dlp para Windows 7 está congelada en la versión {version} y no se puede actualizar."
+
+msgid "yt-dlp is up to date (version {version}, the newest version that supports Windows 7)."
+msgstr "yt-dlp está actualizado (versión {version}, la versión más reciente compatible con Windows 7)."
+
+msgid "(newest version for Windows 7)"
+msgstr "(versión más reciente para Windows 7)"
+
+msgid "Since you're using Windows 7, I need one other tool called QuickJS to download audio from YouTube. Do you want to download it now? It is a small free tool, about 2 MB, from GitHub, and will be stored in Cloud Uploader's data folder."
+msgstr "Como usas Windows 7, necesito otra herramienta llamada QuickJS para descargar audio de YouTube. ¿Quieres descargarla ahora? Es una herramienta pequeña y gratuita, de unos 2 MB, de GitHub, y se guardará en la carpeta de datos de Cloud Uploader."
+
+msgid "Download QuickJS?"
+msgstr "¿Descargar QuickJS?"
+
+msgid "YouTube downloads on Windows 7 need QuickJS, a small free tool that solves YouTube's puzzles before the audio can be downloaded. Without it, YouTube downloads will not work on this computer."
+msgstr "Las descargas de YouTube en Windows 7 necesitan QuickJS, una herramienta pequeña y gratuita que resuelve los desafíos de YouTube antes de poder descargar el audio. Sin ella, las descargas de YouTube no funcionarán en este equipo."
+
+msgid "QuickJS not found"
+msgstr "No se encontró QuickJS"
+
+msgid "Could not set up QuickJS: {error}"
+msgstr "No se pudo configurar QuickJS: {error}"
+
+msgid "A QuickJS setup is already in progress"
+msgstr "Ya se está configurando QuickJS"
+
+msgid "Downloading QuickJS: {percent}%"
+msgstr "Descargando QuickJS: {percent}%"
+
+msgid "Downloading QuickJS"
+msgstr "Descargando QuickJS"
+
+msgid "Downloading QuickJS..."
+msgstr "Descargando QuickJS..."
+
+msgid "The downloaded QuickJS could not be run."
+msgstr "No se pudo ejecutar el QuickJS descargado."
+
+msgid "QuickJS is ready to use."
+msgstr "QuickJS está listo para usar."
+
+msgid "QuickJS setup cancelled"
+msgstr "Configuración de QuickJS cancelada"
+
+msgid "QuickJS version: {version}"
+msgstr "Versión de QuickJS: {version}"
+
+msgid "QuickJS is not installed yet. It is needed for YouTube downloads on Windows 7."
+msgstr "QuickJS aún no está instalado. Es necesario para las descargas de YouTube en Windows 7."
+
+msgid "&Download QuickJS"
+msgstr "Descargar &QuickJS"
+
+msgid "Cloud Uploader needs yt-dlp, a small free tool, to download audio from YouTube. Download the Windows 7 build (an unofficial build made for Windows 7) from GitHub now? It will be stored in Cloud Uploader's data folder and updated automatically when YouTube changes break it."
+msgstr "Cloud Uploader necesita yt-dlp, una herramienta pequeña y gratuita, para descargar audio de YouTube. ¿Descargar ahora la versión para Windows 7 (una versión no oficial hecha para Windows 7) desde GitHub? Se guardará en la carpeta de datos de Cloud Uploader y se actualizará automáticamente cuando los cambios de YouTube la dejen obsoleta."
+
+msgid "The Windows 7 build of yt-dlp could not be downloaded, so the older official version {version} was installed instead. It may not work with current YouTube."
+msgstr "No se pudo descargar la versión de yt-dlp para Windows 7, así que se instaló la versión oficial anterior {version}. Puede que no funcione con el YouTube actual."
+
+msgid "yt-dlp updated to version {version}. The Windows 7 build could not be downloaded, so the older official version was installed instead. It may not work with current YouTube."
+msgstr "yt-dlp se actualizó a la versión {version}. No se pudo descargar la versión para Windows 7, así que se instaló la versión oficial anterior. Puede que no funcione con el YouTube actual."
+
+msgid "ffmpeg version: checked when needed"
+msgstr "Versión de ffmpeg: se revisa cuando hace falta"
+
+msgid "QuickJS version: checked when needed"
+msgstr "Versión de QuickJS: se revisa cuando hace falta"
+
+msgid "yt-dlp version: checked when needed"
+msgstr "Versión de yt-dlp: se revisa cuando hace falta"
+
+msgid "yt-dlp is already up to date, but the download still failed: {summary}"
+msgstr "yt-dlp ya está actualizado, pero la descarga falló: {summary}"
+
+msgid "Conversion needs ffmpeg. Without ffmpeg, the audio downloads in its original format (usually Opus) and is uploaded that way, even when this box is checked."
+msgstr "La conversión necesita ffmpeg. Sin ffmpeg, el audio se descarga en su formato original (normalmente Opus) y se sube así, aunque esta casilla esté marcada."
+
+msgid "Unknown error"
+msgstr "Error desconocido"
+
+msgid "Upload of {fileName} failed"
+msgstr "La subida de {fileName} falló"
+
+msgid "Retrying upload of {fileName}..."
+msgstr "Reintentando la subida de {fileName}..."
+
+msgid "temp.sh - download page (not a direct link), keeps your file name, kept 3 days"
+msgstr "temp.sh: página de descarga (no es un enlace directo), mantiene el nombre de tu archivo, se conserva 3 días"
+
+msgid "tmpfile.link - direct download link, keeps your file name, kept 7 days, files up to 100 MB"
+msgstr "tmpfile.link: enlace de descarga directa, mantiene el nombre de tu archivo, se conserva 7 días, archivos de hasta 100 MB"
+
+msgid "Default retention (kept 3 days)"
+msgstr "Retención predeterminada (se conserva 3 días)"
+
+msgid "Default retention (kept 7 days)"
+msgstr "Retención predeterminada (se conserva 7 días)"
+
+msgid "Select a file to upload"
+msgstr "Selecciona un archivo para subir"
+
+msgid "Downloading audio from YouTube."
+msgstr "Descargando audio de YouTube."
+
+msgid ""
+"The file picker downloaded the YouTube web page instead of the video, and "
+"the video could not be read from that page, so nothing was uploaded."
+msgstr ""
+"El selector de archivos descargó la página web de YouTube en lugar del "
+"video, y no se pudo leer el video de esa página, así que no se subió nada."
+
+msgid "Could not read the YouTube link"
+msgstr "No se pudo leer el enlace de YouTube"
+
+msgid "Upload a file"
+msgstr "Subir un archivo"
+
+msgid "Paste a file path, a folder path, or a YouTube link, or browse for a file:"
+msgstr "Pega la ruta de un archivo, la ruta de una carpeta o un enlace de YouTube, o busca un archivo:"
+
+msgid "&Browse..."
+msgstr "&Examinar..."
+
+msgid "ffmpeg did not finish in time and was stopped."
+msgstr "ffmpeg no terminó a tiempo y se detuvo."
+
+msgid "Keep the downloaded YouTube audio after uploading"
+msgstr "Conservar el audio de YouTube descargado después de subirlo"
+
+msgid "Converting to MP3: {percent}%"
+msgstr "Convirtiendo a MP3: {percent}%"
+
+msgid "Could not convert the downloaded audio to MP3: {error}"
+msgstr "No se pudo convertir el audio descargado a MP3: {error}"
+
+msgid "YouTube conversion failed"
+msgstr "Falló la conversión de YouTube"

@@ -7,11 +7,14 @@ import time
 import ctypes
 import http.client
 import mimetypes
+import re
 import select
 import socket
 import uuid
 import urllib.parse
+import urllib.request
 import webbrowser
+import zipfile
 import json
 import datetime
 import wave
@@ -95,12 +98,12 @@ HISTORY_MAX_ENTRIES_DEFAULT = 50
 # Bump this only when the wording of TERMS_TEXT below meaningfully changes.
 # Everyone who already agreed will then see the notice again; a new add-on
 # version alone (new features, bug fixes) will NOT re-trigger it.
-TERMS_VERSION = "2"
+TERMS_VERSION = "4"
 
 TERMS_TEXT = _(
 	"Cloud Uploader sends files to free, independently-operated third-party "
-	"hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, and x0.at), "
-	"not a "
+	"hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, "
+	"temp.sh, and tmpfile.link), not a "
 	"service run by this add-on. Each host has its own file size limits, "
 	"content rules, and retention time, and violating a host's rules can get "
 	"your uploads deleted and your IP address blocked from that host.\n\n"
@@ -108,8 +111,7 @@ TERMS_TEXT = _(
 	"legal, and that is reasonably sized. Do not rely on any of these hosts "
 	"for anything sensitive, permanent, or high-volume.\n\n"
 	"Full details for each host, including exact size limits and banned "
-	"content, are in this add-on's documentation (NVDA menu > Help > "
-	"Add-on Help, or the readme in the add-on's folder)."
+	"content, are in this add-on's help."
 )
 
 confspec = {
@@ -129,6 +131,8 @@ confspec = {
 	"showHistoryInMenu": "boolean(default=true)",
 	"recordingFormat": "string(default='mp3')",
 	"audioQuality": "string(default='high')",
+	"convertYouTubeToMp3": "boolean(default=true)",
+	"keepYouTubeDownload": "boolean(default=true)",
 	"recordSourceMode": "string(default='mic')",
 	"saveSeparateTracks": "boolean(default=false)",
 	"micGainDb": "float(default=0.0, min=-20.0, max=20.0)",
@@ -199,6 +203,15 @@ BUZZHEAVIER_EXPIRY_OPTIONS = [
 
 X0AT_EXPIRY_OPTIONS = [
 	(_("Depends on file size (3 to 100 days, larger files are kept for less time)"), None, 3 * 24 * 3600),
+]
+
+# (spoken label, expiry code (unused, kept for interface consistency), seconds)
+TEMPSH_EXPIRY_OPTIONS = [
+	(_("Default retention (kept 3 days)"), None, 3 * 24 * 3600),
+]
+
+TMPFILELINK_EXPIRY_OPTIONS = [
+	(_("Default retention (kept 7 days)"), None, 7 * 24 * 3600),
 ]
 
 
@@ -278,6 +291,20 @@ def _getRecordingsFolder():
 	return folder
 
 
+def _getDownloadsFolder():
+	"""YouTube downloads live under Music/CloudUploader/downloads, a
+	sibling of the recordings folder, so downloaded audio is easy to
+	find and is not mixed in with microphone recordings. Only new
+	downloads go here; files already in the recordings folder are
+	left where they are."""
+	folder = os.path.join(_getMusicCloudUploaderFolder(), "downloads")
+	try:
+		os.makedirs(folder, exist_ok=True)
+	except Exception:
+		pass
+	return folder
+
+
 def _openRecordingsFolder():
 	folder = _getRecordingsFolder()
 	os.startfile(folder)
@@ -309,6 +336,753 @@ def _pruneOldRecordings(maxAgeSeconds=30 * 24 * 3600):
 HIGH_QUALITY_CHANNELS = 2
 
 
+# --- YouTube downloads (yt-dlp) ---
+# yt-dlp is deliberately NOT bundled inside the add-on's own code. It
+# lives as a separate yt-dlp.exe in the add-on's data folder, so it can be
+# downloaded and replaced while NVDA is running: YouTube changes its site
+# often, and a yt-dlp that stops working can usually be fixed just by
+# swapping in the newest release, no add-on update or NVDA restart needed.
+YTDLP_EXE_NAME = "yt-dlp.exe"
+YTDLP_RELEASES_LATEST_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+YTDLP_RELEASES_LATEST_PAGE_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest"
+
+# Windows 7 cannot run the newest official yt-dlp.exe anymore: since
+# release 2024.10.07 the official binaries need Python 3.9, which does
+# not run on Windows 7, so the program fails to start with a LoadLibrary
+# error. On Windows 7 the add-on therefore uses the Windows 7 build from
+# nicolaasjan's yt-dlp fork (an unofficial build kept current for older
+# Windows), which tracks the newest upstream releases. The last official
+# release whose exe still runs on Windows 7, 2024.09.27, is kept only as
+# a last-resort fallback if the fork cannot be downloaded - and note that
+# frozen version is old: YouTube has changed since, so it may fail on
+# videos the newest yt-dlp handles. (There is no 2024.10.31 release -
+# that date comes from a misremembered report.) The api-ms-win-core-path
+# DLL shim was tried for this and does not work, so it is not used.
+YTDLP_WIN7_FORK_VERSION = "2026.12.01.151057"
+YTDLP_WIN7_FORK_DOWNLOAD_URL = "https://github.com/nicolaasjan/yt-dlp/releases/download/2026.12.01.151057/yt-dlp_win7.exe"
+YTDLP_WIN7_FORK_LATEST_PAGE_URL = "https://github.com/nicolaasjan/yt-dlp/releases/latest"
+# Last-resort fallback on Windows 7 if the fork cannot be downloaded.
+YTDLP_WIN7_VERSION = "2024.09.27"
+YTDLP_WIN7_DOWNLOAD_URL = "https://github.com/yt-dlp/yt-dlp/releases/download/2024.09.27/yt-dlp.exe"
+
+
+def _isWindows7():
+	"""True on Windows 7 (NT 6.1). Used to pick the last yt-dlp build
+	that still runs there. False on other systems, including non-Windows
+	platforms where sys.getwindowsversion does not exist."""
+	try:
+		version = sys.getwindowsversion()
+	except Exception:
+		return False
+	return version.major == 6 and version.minor == 1
+
+
+def _getYtDlpDownloadUrl():
+	"""The yt-dlp.exe download URL for this machine: the Windows 7 fork
+	build on Windows 7, the latest official release everywhere else."""
+	if _isWindows7():
+		return YTDLP_WIN7_FORK_DOWNLOAD_URL
+	return YTDLP_RELEASES_LATEST_URL
+
+# Substrings that show up in yt-dlp's output when YouTube changed something
+# and the installed yt-dlp is too old to read the page anymore.
+YTDLP_EXTRACTOR_ERROR_PATTERNS = (
+	"Unable to extract",
+	"ExtractorError",
+	"Signature extraction failed",
+	"nsig extraction failed",
+)
+
+_YTDLP_DOWNLOAD_PROGRESS_RE = re.compile(r"\[download\]\s+(\d+(?:\.\d+)?)%")
+
+# A progress message's trailing percent, e.g. ": 42%" at the end of
+# "Downloading audio: 42%".
+_PROGRESS_PERCENT_RE = re.compile(r":\s*\d+(?:\.\d+)?\s*%\s*$")
+
+
+def _progressStatus(message):
+	"""Returns the status words of a progress message, with any
+	trailing percent stripped, e.g. "Downloading audio: 42%" ->
+	"Downloading audio" and "Converting to MP3..." ->
+	"Converting to MP3". The add-on speaks the status once when a
+	phase starts ("Uploading", "Converting to MP3"), but never any
+	number: NVDA announces the gauge's changes natively, so
+	speaking the percent would only repeat it."""
+	return _PROGRESS_PERCENT_RE.sub("", message).rstrip(".").strip()
+
+
+def _speakProgressStatusOnce(state, message):
+	"""Speaks the status words of a progress message once per distinct
+	status (tracked in state["lastSpokenStatus"]), never the percent:
+	"Downloading audio: 42%" -> "Downloading audio". Call this at a
+	phase transition, before the per-percent flood starts, so the
+	status is heard instead of being drowned by the gauge's own
+	announcements: the per-percent callback shares the same tracker
+	and will not repeat a status spoken here. The YouTube flow has
+	its own equivalent, GlobalPlugin._speakYtStatus, which tracks
+	the status on the plugin instead of in a dict."""
+	status = _progressStatus(message)
+	if status and status != state.get("lastSpokenStatus"):
+		state["lastSpokenStatus"] = status
+		ui.message(status)
+
+
+# ffmpeg conversion progress (see _convertDownloadedAudioToMp3).
+# ffmpeg is run with -progress pipe:2, so it writes machine-readable
+# key=value lines to stderr, newline-terminated, about twice a
+# second: out_time_us is the encoded position in microseconds (the
+# older out_time_ms field holds the same microsecond value despite
+# its name), and the input header line gives the total Duration:.
+# The plain time= stats lines are a fallback for ffmpeg builds
+# whose -progress output is missing.
+_FFMPEG_DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
+_FFMPEG_OUT_TIME_US_RE = re.compile(r"^out_time_us=(\d+)$")
+_FFMPEG_OUT_TIME_MS_RE = re.compile(r"^out_time_ms=(\d+)$")
+_FFMPEG_OUT_TIME_RE = re.compile(r"^out_time=(\d+):(\d+):(\d+(?:\.\d+)?)$")
+_FFMPEG_TIME_RE = re.compile(r"time=(\d+):(\d+):(\d+(?:\.\d+)?)")
+
+
+def _ffmpegTimestampToSeconds(hours, minutes, seconds):
+	return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def _parseFfmpegDuration(line):
+	"""Returns the total length in seconds from ffmpeg's
+	"Duration: HH:MM:SS.xx" header line, or None."""
+	match = _FFMPEG_DURATION_RE.search(line)
+	if not match:
+		return None
+	return _ffmpegTimestampToSeconds(*match.groups())
+
+
+def _parseFfmpegElapsed(line):
+	"""Returns how far ffmpeg's conversion has got, in seconds, from
+	one stderr line, or None. Prefers the -progress out_time_us
+	field; falls back to out_time_ms (same microsecond value), the
+	out_time timestamp, and the plain time= stats line."""
+	match = _FFMPEG_OUT_TIME_US_RE.search(line)
+	if match:
+		return int(match.group(1)) / 1000000.0
+	match = _FFMPEG_OUT_TIME_MS_RE.search(line)
+	if match:
+		return int(match.group(1)) / 1000000.0
+	match = _FFMPEG_OUT_TIME_RE.search(line)
+	if match:
+		return _ffmpegTimestampToSeconds(*match.groups())
+	match = _FFMPEG_TIME_RE.search(line)
+	if match:
+		return _ffmpegTimestampToSeconds(*match.groups())
+	return None
+
+
+def _ffmpegConversionPercent(elapsedSeconds, durationSeconds):
+	"""Conversion percent (0-100) from elapsed vs total seconds, or
+	None when the total length is unknown."""
+	if not durationSeconds or durationSeconds <= 0:
+		return None
+	percent = int(elapsedSeconds / durationSeconds * 100)
+	return max(0, min(100, percent))
+
+
+def _getDataFolder():
+	"""The add-on's own data folder (history, yt-dlp.exe) under NVDA's
+	config path. It survives add-on updates, unlike the add-on's code
+	folder."""
+	folder = os.path.join(globalVars.appArgs.configPath, "cloudUploader")
+	try:
+		os.makedirs(folder, exist_ok=True)
+	except Exception:
+		pass
+	return folder
+
+
+def _getYtDlpPath():
+	return os.path.join(_getDataFolder(), YTDLP_EXE_NAME)
+
+
+def _isYouTubeUrl(text):
+	"""Returns the URL if text is a YouTube video link, else None. Accepts
+	youtube.com watch, shorts, live, and embed links, and youtu.be short
+	links."""
+	if not text:
+		return None
+	text = text.strip()
+	try:
+		parsed = urllib.parse.urlparse(text)
+	except Exception:
+		return None
+	if parsed.scheme not in ("http", "https"):
+		return None
+	host = (parsed.netloc or "").lower()
+	if host.startswith("www."):
+		host = host[4:]
+	if host == "youtu.be":
+		return text if parsed.path.strip("/") else None
+	if host in ("youtube.com", "m.youtube.com", "music.youtube.com"):
+		path = parsed.path
+		if path == "/watch" or path.startswith("/watch/") or path.startswith("/shorts/") or path.startswith("/live/") or path.startswith("/embed/"):
+			return text
+	return None
+
+
+_YOUTUBE_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def _videoIdFromYouTubeUrl(url):
+	"""Extracts the 11-character video ID from a YouTube video URL
+	(watch?v=, shorts/, live/, embed/, or youtu.be). Returns None if
+	the URL is not a YouTube video link or has no valid ID."""
+	if not url:
+		return None
+	try:
+		parsed = urllib.parse.urlparse(url.strip())
+	except Exception:
+		return None
+	host = (parsed.netloc or "").lower()
+	if host.startswith("www."):
+		host = host[4:]
+	query = urllib.parse.parse_qs(parsed.query or "")
+	if host == "youtu.be":
+		candidate = parsed.path.strip("/")
+	elif host in ("youtube.com", "m.youtube.com", "music.youtube.com"):
+		candidate = ""
+		if parsed.path == "/watch":
+			values = query.get("v")
+			candidate = values[0] if values else ""
+		else:
+			for prefix in ("/shorts/", "/live/", "/embed/"):
+				if parsed.path.startswith(prefix):
+					candidate = parsed.path[len(prefix):].split("/")[0]
+					break
+	else:
+		return None
+	candidate = (candidate or "").strip()
+	if _YOUTUBE_VIDEO_ID_RE.match(candidate):
+		return candidate
+	return None
+
+
+def _videoIdFromYouTubePageText(text):
+	"""Looks for a YouTube video ID in downloaded watch-page HTML.
+	Checks, in order: the canonical link, the og:url meta tag, then
+	"videoId" in the page data. Returns (videoId, strong), where strong
+	is True when the ID came from a canonical/og:url link to a YouTube
+	video page, and False when it only came from a "videoId" field.
+	Returns (None, False) when no ID is found."""
+	if not text:
+		return None, False
+	# Canonical link: <link rel="canonical" href="..."> (either
+	# attribute order).
+	for match in re.finditer(r"<link\b[^>]*>", text, re.IGNORECASE):
+		tag = match.group(0)
+		if re.search(r"""rel\s*=\s*["']canonical["']""", tag, re.IGNORECASE):
+			href = re.search(r"""href\s*=\s*["']([^"']+)["']""", tag, re.IGNORECASE)
+			if href:
+				videoId = _videoIdFromYouTubeUrl(href.group(1))
+				if videoId:
+					return videoId, True
+	# og:url meta tag: <meta property="og:url" content="..."> (either
+	# attribute order).
+	for match in re.finditer(r"<meta\b[^>]*>", text, re.IGNORECASE):
+		tag = match.group(0)
+		if re.search(r"""property\s*=\s*["']og:url["']""", tag, re.IGNORECASE):
+			content = re.search(r"""content\s*=\s*["']([^"']+)["']""", tag, re.IGNORECASE)
+			if content:
+				videoId = _videoIdFromYouTubeUrl(content.group(1))
+				if videoId:
+					return videoId, True
+	# videoId in the page data (ytInitialPlayerResponse etc.).
+	match = re.search(r'"videoId"\s*:\s*"([A-Za-z0-9_-]{11})"', text)
+	if match:
+		return match.group(1), False
+	return None, False
+
+
+_WATCH_PAGE_NAME_RE = re.compile(r"^watch(\[\d+\])?(\.html?)?$", re.IGNORECASE)
+# Browser-cache folders the picker downloads pages into. A bare folder
+# just called "temp" or "tmp" anywhere does NOT count: a user may well
+# keep their own files in one, and only the picker's cache locations
+# (plus the Windows %TEMP% folder, ...\AppData\Local\Temp) are a real
+# signal that the file came from the picker rather than the user.
+_PICKER_TEMP_PARTS = ("inetcache", "temporary internet files")
+
+
+def _looksLikePickerDownloadedPage(path):
+	"""True when a file looks like a web page the Windows file picker
+	downloaded itself: named like the picker's cache copy of a watch
+	page (watch, watch[1], watch[2]...), or sitting in a browser-cache
+	folder or the Windows temp folder."""
+	if not path:
+		return False
+	if _WATCH_PAGE_NAME_RE.match(os.path.basename(path)):
+		return True
+	try:
+		parts = [part.lower() for part in os.path.normpath(path).split(os.sep)]
+	except Exception:
+		return False
+	if any(part in _PICKER_TEMP_PARTS for part in parts):
+		return True
+	# The Windows temp folder (%TEMP% = ...\AppData\Local\Temp).
+	return "appdata" in parts and "temp" in parts
+
+
+def _parseYtDlpVersion(versionString):
+	"""Parses a yt-dlp version like "2025.12.08" into an (int, int, int)
+	tuple for comparison. The Windows 7 fork reports four-part versions
+	like "2026.12.01.151057", so 3 or 4 parts are accepted. Returns None
+	if it doesn't look like one."""
+	if not versionString:
+		return None
+	try:
+		parts = versionString.strip().split(".")
+		if len(parts) not in (3, 4):
+			return None
+		return tuple(int(part) for part in parts)
+	except Exception:
+		return None
+
+
+# Last known versions of the helper tools, filled in whenever the add-on
+# actually runs one of them (during an upload or a download). The Settings
+# panel only reads this cache and never runs the tools itself, so opening
+# it is instant even when a tool is slow to start. A key is present only
+# after its tool has been checked during this session; the value is the
+# version string, or None when the tool was checked and is not installed.
+_VERSION_CACHE = {}
+
+# Still-running helper processes: the yt-dlp download and, while a
+# downloaded YouTube audio file is being converted to MP3, the ffmpeg
+# conversion (see _convertDownloadedAudioToMp3). Version checks use
+# subprocess.run, which waits for the child itself, and the other
+# ffmpeg encodes also run through subprocess.run (with a timeout, see
+# _runFfmpeg). terminate() kills everything still registered, so no
+# helper process is left running after the add-on was used.
+_RUNNING_PROCESSES = set()
+_RUNNING_PROCESSES_LOCK = threading.Lock()
+
+
+def _registerChildProcess(proc):
+	"""Records a long-lived child process so it can be killed on
+	cancel, on error, or when NVDA shuts down."""
+	try:
+		with _RUNNING_PROCESSES_LOCK:
+			_RUNNING_PROCESSES.add(proc)
+	except Exception:
+		pass
+
+
+def _unregisterChildProcess(proc):
+	"""Forgets a child process that has finished."""
+	try:
+		with _RUNNING_PROCESSES_LOCK:
+			_RUNNING_PROCESSES.discard(proc)
+	except Exception:
+		pass
+
+
+def _terminateProcessTree(proc):
+	"""Terminates a child process and its whole child tree. Plain
+	terminate() is not enough: yt-dlp spawns qjs.exe as a child on
+	Windows 7, and killing only yt-dlp would leave it running. On
+	Windows, taskkill /T kills the tree while the parent is still
+	alive; elsewhere terminate() and kill() are the fallback."""
+	if proc is None:
+		return
+	try:
+		if proc.poll() is not None:
+			return
+	except Exception:
+		return
+	if os.name == "nt":
+		try:
+			creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+			subprocess.run(
+				["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+				stdout=subprocess.DEVNULL,
+				stderr=subprocess.DEVNULL,
+				creationflags=creationflags,
+				timeout=10,
+			)
+		except Exception:
+			pass
+		try:
+			proc.wait(timeout=5)
+			return
+		except Exception:
+			pass
+	try:
+		proc.terminate()
+	except Exception:
+		pass
+	try:
+		proc.wait(timeout=5)
+		return
+	except Exception:
+		pass
+	try:
+		proc.kill()
+	except Exception:
+		pass
+	try:
+		proc.wait(timeout=5)
+	except Exception:
+		pass
+
+
+def _terminateAllChildProcesses():
+	"""Kills every still-running helper process (used on NVDA
+	shutdown)."""
+	try:
+		with _RUNNING_PROCESSES_LOCK:
+			procs = list(_RUNNING_PROCESSES)
+	except Exception:
+		return
+	for proc in procs:
+		_terminateProcessTree(proc)
+		_unregisterChildProcess(proc)
+
+
+def _getInstalledYtDlpVersion():
+	"""Runs the installed yt-dlp.exe --version. Returns the version string
+	(e.g. "2025.12.08") or None if yt-dlp is not installed or won't run.
+	Records the result in _VERSION_CACHE."""
+	exePath = _getYtDlpPath()
+	if not os.path.isfile(exePath):
+		_VERSION_CACHE["ytdlp"] = None
+		return None
+	try:
+		creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+		result = subprocess.run(
+			[exePath, "--version"],
+			stdout=subprocess.PIPE,
+			stderr=subprocess.STDOUT,
+			creationflags=creationflags,
+			timeout=30,
+		)
+		lines = (result.stdout or b"").decode("utf-8", errors="replace").strip().splitlines()
+		if lines:
+			version = lines[0].strip()
+			if _parseYtDlpVersion(version):
+				_VERSION_CACHE["ytdlp"] = version
+				return version
+	except Exception as e:
+		log.warning("Cloud Uploader: could not run yt-dlp --version: %s" % e)
+	_VERSION_CACHE["ytdlp"] = None
+	return None
+
+
+def _getLatestYtDlpVersion():
+	"""Asks GitHub where /releases/latest redirects to and reads the
+	version from the tag in the Location header (e.g.
+	.../releases/tag/2025.12.08). Using the redirect avoids the GitHub API
+	and its rate limits. Returns the version string or None. On Windows 7
+	this checks the Windows 7 fork's releases instead of the official
+	ones, so it never offers a version that cannot run there."""
+	if _isWindows7():
+		pageUrl = YTDLP_WIN7_FORK_LATEST_PAGE_URL
+	else:
+		pageUrl = YTDLP_RELEASES_LATEST_PAGE_URL
+	try:
+		parsed = urllib.parse.urlparse(pageUrl)
+		conn = http.client.HTTPSConnection(parsed.netloc, timeout=15)
+		try:
+			conn.request("GET", parsed.path, headers={"User-Agent": "NVDA-CloudUploader"})
+			resp = conn.getresponse()
+			location = resp.getheader("Location") or ""
+			resp.read()
+		finally:
+			conn.close()
+		match = re.search(r"/releases/tag/([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)", location)
+		if match:
+			return match.group(1)
+	except Exception as e:
+		log.warning("Cloud Uploader: could not check latest yt-dlp version: %s" % e)
+	return None
+
+
+def _isExtractorError(output):
+	"""True if yt-dlp's output looks like the extractor failing - the
+	signature that YouTube changed something and this yt-dlp is too old."""
+	if not output:
+		return False
+	return any(pattern in output for pattern in YTDLP_EXTRACTOR_ERROR_PATTERNS)
+
+
+def _ytDlpErrorSummary(output):
+	"""Pulls the one useful line out of yt-dlp's output (its ERROR: line),
+	so a failure message shows that instead of pages of progress text."""
+	if not output:
+		return _("Unknown error")
+	errorLines = [line for line in output.splitlines() if line.strip().startswith("ERROR:")]
+	if errorLines:
+		summary = errorLines[-1].strip()[len("ERROR:"):].strip()
+		return summary[:300] if summary else _("Unknown error")
+	lines = [line.strip() for line in output.splitlines() if line.strip()]
+	return lines[-1][:300] if lines else _("Unknown error")
+
+
+def _uniquePath(path):
+	"""Returns path itself if nothing exists there yet, otherwise the same
+	name with " (2)", " (3)", ... appended, so a download never
+	overwrites an earlier file with the same name."""
+	if not os.path.exists(path):
+		return path
+	base, ext = os.path.splitext(path)
+	n = 2
+	while True:
+		candidate = "%s (%d)%s" % (base, n, ext)
+		if not os.path.exists(candidate):
+			return candidate
+		n += 1
+
+
+def _downloadYtDlpExeFromUrl(url, progressCallback, cancelEvent):
+	"""Downloads yt-dlp.exe from the given GitHub releases URL into the
+	data folder (via a temp file, then moved into place).
+	progressCallback gets 0-100; raises UploadCancelledError if
+	cancelEvent is set. Returns the path of the installed exe."""
+	tmpPath = None
+	try:
+		request = urllib.request.Request(
+			url,
+			headers={"User-Agent": "NVDA-CloudUploader"},
+		)
+		with urllib.request.urlopen(request, timeout=60) as response:
+			totalSize = 0
+			try:
+				totalSize = int(response.headers.get("Content-Length") or 0)
+			except Exception:
+				pass
+			fd, tmpPath = tempfile.mkstemp(prefix="yt-dlp-", suffix=".exe")
+			downloaded = 0
+			with os.fdopen(fd, "wb") as outFile:
+				while True:
+					if cancelEvent is not None and cancelEvent.is_set():
+						raise UploadCancelledError()
+					chunk = response.read(64 * 1024)
+					if not chunk:
+						break
+					outFile.write(chunk)
+					downloaded += len(chunk)
+					if totalSize and progressCallback is not None:
+						progressCallback(min(100, int(downloaded * 100 / totalSize)))
+		if progressCallback is not None:
+			progressCallback(100)
+		exePath = _getYtDlpPath()
+		# os.replace is atomic on the same drive and overwrites an existing
+		# exe, so an update never leaves a half-written file behind.
+		os.replace(tmpPath, exePath)
+		tmpPath = None
+		return exePath
+	finally:
+		if tmpPath:
+			_removeIfExists(tmpPath)
+
+
+def _downloadYtDlpExe(progressCallback, cancelEvent):
+	"""Downloads yt-dlp.exe into the data folder: the Windows 7 fork
+	build on Windows 7, the latest official release elsewhere. Returns
+	(path, usedFallback): usedFallback is True on Windows 7 when the fork
+	could not be downloaded and the old official 2024.09.27 release was
+	installed instead. Raises UploadCancelledError if cancelEvent is set."""
+	try:
+		return _downloadYtDlpExeFromUrl(_getYtDlpDownloadUrl(), progressCallback, cancelEvent), False
+	except UploadCancelledError:
+		raise
+	except Exception:
+		if not _isWindows7():
+			raise
+		log.warning("Cloud Uploader: could not download the Windows 7 yt-dlp fork, falling back to the old official release")
+		return _downloadYtDlpExeFromUrl(YTDLP_WIN7_DOWNLOAD_URL, progressCallback, cancelEvent), True
+
+
+# --- QuickJS (Windows 7 only) ---
+# Since yt-dlp 2025.11.12, YouTube downloads need an external JavaScript
+# runtime to solve YouTube's JS challenges, and the built-in interpreter
+# is no longer enough. On Windows 10/11 the official yt-dlp usually finds
+# a runtime on its own, but on Windows 7 the add-on sets up QuickJS
+# itself (a tiny free JavaScript runtime) in the data folder and passes
+# it to yt-dlp explicitly with --js-runtimes quickjs:<path>. The official
+# Windows QuickJS build needs the Universal CRT, which a stock Windows 7
+# does not have, so the add-on downloads a MinGW-built qjs.exe
+# (qjs-win7.exe, links only msvcrt.dll and kernel32.dll) from Diana's
+# qjs-win7 release on GitHub (see QUICKJS_DOWNLOAD_URL below) and installs
+# it in the data folder. The api-ms-win-core-path DLL shim was tried
+# for this and does not work, so it is not used.
+QUICKJS_EXE_NAME = "qjs.exe"
+QUICKJS_VERSION = "0.18.0"
+QUICKJS_DOWNLOAD_URL = "https://github.com/Nadayy/qjs-win7/releases/download/v0.18.0-win7/qjs-win7.exe"
+
+_QUICKJS_DOWNLOAD_RUNNING = False
+
+
+def _getQuickJsPath():
+	return os.path.join(_getDataFolder(), QUICKJS_EXE_NAME)
+
+
+def _getInstalledQuickJsVersion():
+	"""Runs qjs.exe --version and returns the version number (e.g.
+	"0.18.0") or None if QuickJS is not installed or won't run.
+	Records the result in _VERSION_CACHE."""
+	exePath = _getQuickJsPath()
+	if not os.path.isfile(exePath):
+		_VERSION_CACHE["quickjs"] = None
+		return None
+	try:
+		creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+		result = subprocess.run(
+			[exePath, "--version"],
+			stdout=subprocess.PIPE,
+			stderr=subprocess.STDOUT,
+			creationflags=creationflags,
+			timeout=30,
+		)
+		output = (result.stdout or b"").decode("utf-8", errors="replace").strip()
+		match = re.search(r"(\d+\.\d+\.\d+)", output)
+		if match:
+			_VERSION_CACHE["quickjs"] = match.group(1)
+			return match.group(1)
+	except Exception as e:
+		log.warning("Cloud Uploader: could not run QuickJS --version: %s" % e)
+	_VERSION_CACHE["quickjs"] = None
+	return None
+
+
+def _downloadQuickJsExe(progressCallback, cancelEvent):
+	"""Downloads qjs.exe (QuickJS) from GitHub releases into the data
+	folder (via a temp file, then moved into place), and verifies it runs.
+	progressCallback gets 0-100; raises UploadCancelledError if
+	cancelEvent is set. Returns the path of the installed qjs.exe."""
+	tmpPath = None
+	try:
+		request = urllib.request.Request(
+			QUICKJS_DOWNLOAD_URL,
+			headers={"User-Agent": "NVDA-CloudUploader"},
+		)
+		with urllib.request.urlopen(request, timeout=60) as response:
+			totalSize = 0
+			try:
+				totalSize = int(response.headers.get("Content-Length") or 0)
+			except Exception:
+				pass
+			fd, tmpPath = tempfile.mkstemp(prefix="quickjs-", suffix=".exe")
+			downloaded = 0
+			with os.fdopen(fd, "wb") as outFile:
+				while True:
+					if cancelEvent is not None and cancelEvent.is_set():
+						raise UploadCancelledError()
+					chunk = response.read(64 * 1024)
+					if not chunk:
+						break
+					outFile.write(chunk)
+					downloaded += len(chunk)
+					if totalSize and progressCallback is not None:
+						progressCallback(min(100, int(downloaded * 100 / totalSize)))
+		if progressCallback is not None:
+			progressCallback(100)
+		exePath = _getQuickJsPath()
+		os.replace(tmpPath, exePath)
+		tmpPath = None
+		# Verify it actually runs before claiming success.
+		if _getInstalledQuickJsVersion() is None:
+			raise Exception(_("The downloaded QuickJS could not be run."))
+		return exePath
+	finally:
+		if tmpPath:
+			_removeIfExists(tmpPath)
+
+
+def startQuickJsDownload(parent, onSuccess, onFailure):
+	"""Installs QuickJS into the add-on's data folder with a progress
+	dialog and Cancel, by downloading it from GitHub. Must be called on
+	the main thread. onSuccess(path) is called with the installed qjs.exe
+	path; onFailure(error) is called with None if the setup was
+	cancelled, or the error text if it failed. Both are called on the
+	main thread via wx.CallAfter. Returns True if the setup was started,
+	False if one is already running (in which case neither callback is
+	called)."""
+	global _QUICKJS_DOWNLOAD_RUNNING
+	if _QUICKJS_DOWNLOAD_RUNNING:
+		return False
+	_QUICKJS_DOWNLOAD_RUNNING = True
+	cancelEvent = _CancelToken()
+	state = {"dialog": None, "lastSpokenStatus": None}
+
+	def updateProgress(percent, message):
+		# Speak the phase status once when it starts ("Downloading
+		# QuickJS"), never the percent: NVDA announces the gauge's
+		# changes natively, so speaking the percent would only
+		# repeat it. Spoken BEFORE the gauge moves, and also at the
+		# transition below, so the status is queued ahead of the
+		# gauge's own announcement instead of being drowned by it.
+		dlg = state["dialog"]
+		if not dlg:
+			return
+		_speakProgressStatusOnce(state, message)
+		try:
+			dlg.updateProgress(percent, message)
+		except RuntimeError:
+			return
+
+	def onProgress(percent):
+		message = _("Downloading QuickJS: {percent}%").format(percent=percent)
+		wx.CallAfter(updateProgress, percent, message)
+
+	def onCancelRequested():
+		cancelEvent.set()
+
+	def closeDialog():
+		dlg = state["dialog"]
+		state["dialog"] = None
+		if dlg is None:
+			return
+		try:
+			dlg.stopTimer()
+			dlg.Hide()
+		except Exception:
+			pass
+		gui.mainFrame.postPopup()
+		wx.CallAfter(dlg.Destroy)
+
+	def finish(kind, value):
+		# Runs on the main thread via wx.CallAfter.
+		global _QUICKJS_DOWNLOAD_RUNNING
+		_QUICKJS_DOWNLOAD_RUNNING = False
+		closeDialog()
+		if kind == "done":
+			onSuccess(value)
+		else:
+			onFailure(value if kind == "failed" else None)
+
+	def threadBody():
+		try:
+			path = _downloadQuickJsExe(onProgress, cancelEvent)
+		except UploadCancelledError:
+			wx.CallAfter(finish, "cancelled", None)
+			return
+		except Exception as e:
+			log.error("Cloud Uploader: QuickJS setup failed: %s" % e)
+			wx.CallAfter(finish, "failed", str(e))
+			return
+		wx.CallAfter(finish, "done", path)
+
+	gui.mainFrame.prePopup()
+	dlg = UploadProgressDialog(parent, _("Downloading QuickJS"), _("Downloading QuickJS..."))
+	state["dialog"] = dlg
+	dlg.setOnCancel(onCancelRequested)
+	dlg.Show()
+	dlg.SetFocus()
+	# Say the phase out loud now, before the download thread starts:
+	# the first per-percent tick can follow milliseconds later, and
+	# its gauge announcement can drown a status spoken from inside
+	# the flood. The callback shares the tracker, so this is not
+	# repeated.
+	_speakProgressStatusOnce(state, _("Downloading QuickJS..."))
+	thread = threading.Thread(target=threadBody, daemon=True)
+	thread.start()
+	return True
+
+
 def _findFfmpeg():
 	configuredPath = ""
 	try:
@@ -317,6 +1091,10 @@ def _findFfmpeg():
 		pass
 	if configuredPath and os.path.isfile(configuredPath):
 		return configuredPath
+	# A copy downloaded by the add-on itself lives in the data folder.
+	downloadedPath = _getFfmpegDownloadPath()
+	if os.path.isfile(downloadedPath):
+		return downloadedPath
 	found = shutil.which("ffmpeg") or shutil.which("ffmpeg.exe")
 	if found:
 		return found
@@ -352,16 +1130,249 @@ def _findFfmpeg():
 	return None
 
 
+# ffmpeg encodes (recording conversion, denoise) normally finish in
+# seconds, but a hung ffmpeg would otherwise run forever:
+# subprocess.run waits for it with no limit. Ten minutes is far beyond
+# any real encode here, and on timeout the child is killed by
+# subprocess.run itself.
+_FFMPEG_TIMEOUT_SECONDS = 600
+
+
 def _runFfmpeg(args):
 	creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-	result = subprocess.run(
-		args,
-		stdin=subprocess.DEVNULL,
-		stdout=subprocess.PIPE,
-		stderr=subprocess.STDOUT,
-		creationflags=creationflags,
-	)
+	try:
+		result = subprocess.run(
+			args,
+			stdin=subprocess.DEVNULL,
+			stdout=subprocess.PIPE,
+			stderr=subprocess.STDOUT,
+			creationflags=creationflags,
+			timeout=_FFMPEG_TIMEOUT_SECONDS,
+		)
+	except subprocess.TimeoutExpired:
+		raise Exception(_("ffmpeg did not finish in time and was stopped."))
 	return result
+
+
+# --- ffmpeg downloads ---
+# Like yt-dlp, ffmpeg is deliberately NOT bundled inside the add-on's own
+# code. When it is missing, the add-on can download it itself: the release
+# zip from gyan.dev is fetched into a temp file, only ffmpeg.exe is
+# extracted from it into the add-on's data folder, and it is verified to
+# run before the download counts as a success. Keeping it in the data
+# folder (rather than the add-on's code folder) means it survives add-on
+# updates and can be replaced while NVDA is running.
+FFMPEG_EXE_NAME = "ffmpeg.exe"
+FFMPEG_RELEASE_ZIP_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+
+_FFMPEG_DOWNLOAD_RUNNING = False
+
+
+def _getFfmpegDownloadPath():
+	return os.path.join(_getDataFolder(), FFMPEG_EXE_NAME)
+
+
+def _getInstalledFfmpegVersion():
+	"""Runs ffmpeg -version and returns the version number (e.g. "7.1.1")
+	or None if ffmpeg is not installed or won't run.
+	Records the result in _VERSION_CACHE."""
+	ffmpegPath = _findFfmpeg()
+	if not ffmpegPath:
+		_VERSION_CACHE["ffmpeg"] = None
+		return None
+	try:
+		creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+		result = subprocess.run(
+			[ffmpegPath, "-version"],
+			stdout=subprocess.PIPE,
+			stderr=subprocess.STDOUT,
+			creationflags=creationflags,
+			timeout=30,
+		)
+		output = (result.stdout or b"").decode("utf-8", errors="replace")
+		match = re.search(r"ffmpeg version (\S+)", output)
+		if match:
+			# gyan.dev builds report e.g. "9.1-essentials_build-www.gyan.dev"
+			version = match.group(1).split("-")[0]
+			_VERSION_CACHE["ffmpeg"] = version
+			return version
+	except Exception as e:
+		log.warning("Cloud Uploader: could not run ffmpeg -version: %s" % e)
+	_VERSION_CACHE["ffmpeg"] = None
+	return None
+
+
+def _downloadFfmpegZip(progressCallback, cancelEvent):
+	"""Downloads the ffmpeg release essentials zip from gyan.dev, extracts
+	only ffmpeg.exe into the data folder (via a temp file, then moved into
+	place), and verifies it runs. progressCallback gets 0-100 for the
+	download; raises UploadCancelledError if cancelEvent is set. Returns
+	the path of the installed ffmpeg.exe."""
+	tmpZipPath = None
+	tmpExePath = None
+	try:
+		request = urllib.request.Request(
+			FFMPEG_RELEASE_ZIP_URL,
+			headers={"User-Agent": "NVDA-CloudUploader"},
+		)
+		with urllib.request.urlopen(request, timeout=120) as response:
+			totalSize = 0
+			try:
+				totalSize = int(response.headers.get("Content-Length") or 0)
+			except Exception:
+				pass
+			fd, tmpZipPath = tempfile.mkstemp(prefix="ffmpeg-", suffix=".zip")
+			downloaded = 0
+			with os.fdopen(fd, "wb") as outFile:
+				while True:
+					if cancelEvent is not None and cancelEvent.is_set():
+						raise UploadCancelledError()
+					chunk = response.read(64 * 1024)
+					if not chunk:
+						break
+					outFile.write(chunk)
+					downloaded += len(chunk)
+					if totalSize and progressCallback is not None:
+						progressCallback(min(100, int(downloaded * 100 / totalSize)))
+		if progressCallback is not None:
+			progressCallback(100)
+		# ffmpeg.exe sits in a nested folder inside the zip (e.g.
+		# ffmpeg-9.1-essentials_build/bin/ffmpeg.exe); find it
+		# generically instead of assuming a versioned folder name.
+		with zipfile.ZipFile(tmpZipPath, "r") as zf:
+			member = None
+			for name in zf.namelist():
+				normalized = name.replace("\\", "/")
+				if normalized.endswith("/bin/ffmpeg.exe") or normalized == "bin/ffmpeg.exe":
+					member = name
+					break
+			if member is None:
+				raise Exception(_("The ffmpeg download did not contain ffmpeg.exe."))
+			fd, tmpExePath = tempfile.mkstemp(prefix="ffmpeg-", suffix=".exe")
+			with os.fdopen(fd, "wb") as outFile:
+				with zf.open(member, "r") as inFile:
+					while True:
+						if cancelEvent is not None and cancelEvent.is_set():
+							raise UploadCancelledError()
+						chunk = inFile.read(64 * 1024)
+						if not chunk:
+							break
+						outFile.write(chunk)
+		exePath = _getFfmpegDownloadPath()
+		# os.replace is atomic on the same drive and overwrites an existing
+		# exe, so an update never leaves a half-written file behind.
+		os.replace(tmpExePath, exePath)
+		tmpExePath = None
+		# Verify it actually runs before claiming success.
+		creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+		result = subprocess.run(
+			[exePath, "-version"],
+			stdout=subprocess.PIPE,
+			stderr=subprocess.STDOUT,
+			creationflags=creationflags,
+			timeout=30,
+		)
+		if result.returncode != 0:
+			raise Exception(_("The downloaded ffmpeg could not be run."))
+		return exePath
+	finally:
+		if tmpZipPath:
+			_removeIfExists(tmpZipPath)
+		if tmpExePath:
+			_removeIfExists(tmpExePath)
+
+
+def startFfmpegDownload(parent, onSuccess, onFailure):
+	"""Downloads ffmpeg into the add-on's data folder with a progress
+	dialog and Cancel. Must be called on the main thread. onSuccess(path)
+	is called with the installed ffmpeg.exe path; onFailure(error) is
+	called with None if the download was cancelled, or the error text if
+	it failed. Both are called on the main thread via wx.CallAfter.
+	Returns True if the download was started, False if one is already
+	running (in which case neither callback is called)."""
+	global _FFMPEG_DOWNLOAD_RUNNING
+	if _FFMPEG_DOWNLOAD_RUNNING:
+		return False
+	_FFMPEG_DOWNLOAD_RUNNING = True
+	cancelEvent = _CancelToken()
+	state = {"dialog": None, "lastSpokenStatus": None}
+
+	def updateProgress(percent, message):
+		# Speak the phase status once when it starts ("Downloading
+		# ffmpeg"), never the percent: NVDA announces the gauge's
+		# changes natively, so speaking the percent would only
+		# repeat it. Spoken BEFORE the gauge moves, and also at the
+		# transition below, so the status is queued ahead of the
+		# gauge's own announcement instead of being drowned by it.
+		dlg = state["dialog"]
+		if not dlg:
+			return
+		_speakProgressStatusOnce(state, message)
+		try:
+			dlg.updateProgress(percent, message)
+		except RuntimeError:
+			return
+
+	def onProgress(percent):
+		wx.CallAfter(
+			updateProgress,
+			percent,
+			_("Downloading ffmpeg: {percent}%").format(percent=percent),
+		)
+
+	def onCancelRequested():
+		cancelEvent.set()
+
+	def closeDialog():
+		dlg = state["dialog"]
+		state["dialog"] = None
+		if dlg is None:
+			return
+		try:
+			dlg.stopTimer()
+			dlg.Hide()
+		except Exception:
+			pass
+		gui.mainFrame.postPopup()
+		wx.CallAfter(dlg.Destroy)
+
+	def finish(kind, value):
+		# Runs on the main thread via wx.CallAfter.
+		global _FFMPEG_DOWNLOAD_RUNNING
+		_FFMPEG_DOWNLOAD_RUNNING = False
+		closeDialog()
+		if kind == "done":
+			onSuccess(value)
+		else:
+			onFailure(value if kind == "failed" else None)
+
+	def threadBody():
+		try:
+			path = _downloadFfmpegZip(onProgress, cancelEvent)
+		except UploadCancelledError:
+			wx.CallAfter(finish, "cancelled", None)
+			return
+		except Exception as e:
+			log.error("Cloud Uploader: ffmpeg download failed: %s" % e)
+			wx.CallAfter(finish, "failed", str(e))
+			return
+		wx.CallAfter(finish, "done", path)
+
+	gui.mainFrame.prePopup()
+	dlg = UploadProgressDialog(parent, _("Downloading ffmpeg"), _("Downloading ffmpeg..."))
+	state["dialog"] = dlg
+	dlg.setOnCancel(onCancelRequested)
+	dlg.Show()
+	dlg.SetFocus()
+	# Say the phase out loud now, before the download thread starts:
+	# the first per-percent tick can follow milliseconds later, and
+	# its gauge announcement can drown a status spoken from inside
+	# the flood. The callback shares the tracker, so this is not
+	# repeated.
+	_speakProgressStatusOnce(state, _("Downloading ffmpeg..."))
+	thread = threading.Thread(target=threadBody, daemon=True)
+	thread.start()
+	return True
 
 
 def _encodeToMp3(ffmpegPath, wavPath, mp3Path, bitrate, sampleRate):
@@ -2676,6 +3687,13 @@ class UploadCancelledError(Exception):
 	pass
 
 
+class _YouTubeConversionError(Exception):
+	"""The YouTube audio downloaded fine, but converting it to MP3
+	with ffmpeg failed. Kept separate from a download failure so the
+	error dialog can say what actually went wrong."""
+	pass
+
+
 class _CancelToken(object):
 	"""Wraps a threading.Event, but also forcibly aborts whatever HTTP
 	connection is currently registered with it the moment cancellation is
@@ -2978,7 +3996,7 @@ def _uploadToLitterbox(filePath, timeCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "NVDA-CloudUploader/4.26.2",
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
 		}
 		status, text = _performUpload(conn, "POST", UPLOAD_PATH, headers, stream, cancelEvent)
 		if status != 200:
@@ -3003,7 +4021,7 @@ def _uploadToGofile(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "NVDA-CloudUploader/4.26.2",
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
 		}
 		status, text = _performUpload(conn, "POST", "/uploadfile", headers, stream, cancelEvent)
 		if status != 200:
@@ -3036,7 +4054,7 @@ def _uploadToCatbox(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "NVDA-CloudUploader/4.26.2",
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
 		}
 		status, text = _performUpload(conn, "POST", "/user/api.php", headers, stream, cancelEvent)
 		if status != 200:
@@ -3063,7 +4081,7 @@ def _uploadToFilebin(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": "application/octet-stream",
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "NVDA-CloudUploader/4.26.2",
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
 		}
 		path = "/%s/%s" % (binId, urllib.parse.quote(fileName))
 		status, text = _performUpload(conn, "POST", path, headers, stream, cancelEvent)
@@ -3087,7 +4105,7 @@ def _uploadToUguu(filePath, expiryCode, progressCallback, cancelEvent):
 		headers = {
 			"Content-Type": stream.contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "NVDA-CloudUploader/4.26.2",
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
 		}
 		status, text = _performUpload(conn, "POST", "/upload?output=text", headers, stream, cancelEvent)
 		if status != 200:
@@ -3114,7 +4132,7 @@ def _runSimpleUpload(hostName, method, path, stream, contentType, cancelEvent):
 		headers = {
 			"Content-Type": contentType,
 			"Content-Length": str(stream.totalSize),
-			"User-Agent": "NVDA-CloudUploader/4.26.2",
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
 		}
 		return _performUpload(conn, method, path, headers, stream, cancelEvent)
 	finally:
@@ -3169,6 +4187,33 @@ def _uploadToX0At(filePath, expiryCode, progressCallback, cancelEvent):
 	return _firstUrlLine(text)
 
 
+def _uploadToTempSh(filePath, expiryCode, progressCallback, cancelEvent):
+	stream = _MultipartStream(filePath, "file", {}, progressCallback, cancelEvent)
+	status, text = _runSimpleUpload("temp.sh", "POST", "/upload", stream, stream.contentType, cancelEvent)
+	if status not in (200, 201):
+		raise _serverError(status, text)
+	return _firstUrlLine(text)
+
+
+def _uploadToTmpfileLink(filePath, expiryCode, progressCallback, cancelEvent):
+	stream = _MultipartStream(filePath, "file", {}, progressCallback, cancelEvent)
+	status, text = _runSimpleUpload("tmpfile.link", "POST", "/api/upload", stream, stream.contentType, cancelEvent)
+	if status not in (200, 201):
+		raise _serverError(status, text)
+	try:
+		data = json.loads(text)
+	except Exception:
+		raise _unexpectedResponse(text)
+	link = ""
+	if isinstance(data, dict):
+		# Prefer the URL-encoded link: the plain one can contain raw
+		# spaces and non-ASCII characters from the original file name.
+		link = data.get("downloadLinkEncoded") or data.get("downloadLink") or ""
+	if not link.lower().startswith("http"):
+		raise _unexpectedResponse(text)
+	return link
+
+
 def _checkHostReachable(hostName, path="/", timeout=3):
 	"""Returns True if hostName responds to an HTTP request at all, even
 	with an error status - we're only checking whether the server is up,
@@ -3176,7 +4221,7 @@ def _checkHostReachable(hostName, path="/", timeout=3):
 	conn = None
 	try:
 		conn = http.client.HTTPSConnection(hostName, timeout=timeout)
-		conn.request("HEAD", path, headers={"User-Agent": "NVDA-CloudUploader/4.26.2"})
+		conn.request("HEAD", path, headers={"User-Agent": "NVDA-CloudUploader/4.27.0"})
 		resp = conn.getresponse()
 		resp.read()
 		return True
@@ -3299,9 +4344,29 @@ class X0AtHost(UploadHost):
 		return _uploadToX0At(filePath, expiryCode, progressCallback, cancelEvent)
 
 
+class TempShHost(UploadHost):
+	key = "tempsh"
+	label = _("temp.sh - download page (not a direct link), keeps your file name, kept 3 days")
+	expiryOptions = TEMPSH_EXPIRY_OPTIONS
+	checkHost = "temp.sh"
+
+	def upload(self, filePath, expiryCode, progressCallback, cancelEvent):
+		return _uploadToTempSh(filePath, expiryCode, progressCallback, cancelEvent)
+
+
+class TmpfileLinkHost(UploadHost):
+	key = "tmpfilelink"
+	label = _("tmpfile.link - direct download link, keeps your file name, kept 7 days, files up to 100 MB")
+	expiryOptions = TMPFILELINK_EXPIRY_OPTIONS
+	checkHost = "tmpfile.link"
+
+	def upload(self, filePath, expiryCode, progressCallback, cancelEvent):
+		return _uploadToTmpfileLink(filePath, expiryCode, progressCallback, cancelEvent)
+
+
 ALL_HOSTS = [
 	LitterboxHost(), GofileHost(), CatboxHost(), FilebinHost(), UguuHost(),
-	BuzzheavierHost(), X0AtHost(),
+	BuzzheavierHost(), X0AtHost(), TempShHost(), TmpfileLinkHost(),
 ]
 HOSTS_BY_KEY = {host.key: host for host in ALL_HOSTS}
 
@@ -3324,7 +4389,7 @@ class HostChoiceDialog(wx.Dialog):
 		self.listBox.SetSelection(0)
 		mainSizer.Add(self.listBox, flag=wx.LEFT | wx.RIGHT | wx.EXPAND, border=10, proportion=1)
 
-		self.checkBtn = wx.Button(self, label=_("&Check server status"))
+		self.checkBtn = wx.Button(self, label=_("&Check which hosts are up"))
 		self.checkBtn.Bind(wx.EVT_BUTTON, self.onCheckStatus)
 		mainSizer.Add(self.checkBtn, flag=wx.ALL | wx.ALIGN_CENTER, border=10)
 
@@ -3368,7 +4433,7 @@ class HostChoiceDialog(wx.Dialog):
 		if self._checking:
 			return
 		self._checking = True
-		ui.message(_("Checking server status, please wait..."))
+		ui.message(_("Checking which hosts are up, please wait..."))
 		threading.Thread(target=self._checkThread, daemon=True).start()
 
 	def _checkThread(self):
@@ -3430,10 +4495,18 @@ class UploadErrorDialog(wx.Dialog):
 	"""Shown when an upload fails, offering to retry the same host, switch
 	to a different host, or give up."""
 
-	def __init__(self, parent, message):
+	def __init__(self, parent, message, fileName=None):
 		super().__init__(parent, title=_("Upload failed"), style=wx.CAPTION)
 
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
+		if fileName:
+			# Name the file first, so it is clear which upload this
+			# dialog is about before the user decides to retry it.
+			fileText = wx.StaticText(
+				self, label=_("Upload of {fileName} failed").format(fileName=fileName)
+			)
+			fileText.Wrap(380)
+			mainSizer.Add(fileText, flag=wx.TOP | wx.LEFT | wx.RIGHT, border=10)
 		text = wx.StaticText(self, label=message)
 		text.Wrap(380)
 		mainSizer.Add(text, flag=wx.ALL, border=10)
@@ -5543,7 +6616,7 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 		self.autoCopyCheckbox.SetValue(config.conf["cloudUploader"]["autoCopyOnComplete"])
 
 		self.onlyWorkingCheckbox = helper.addItem(
-			wx.CheckBox(self, label=_("After checking server status, show only the hosts that are working"))
+			wx.CheckBox(self, label=_("After checking which hosts are up, show only the hosts that are working"))
 		)
 		self.onlyWorkingCheckbox.SetValue(config.conf["cloudUploader"]["showOnlyWorkingHosts"])
 
@@ -5554,6 +6627,43 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 			max=200,
 		)
 		self.maxHistoryCtrl.SetValue(config.conf["cloudUploader"]["maxHistoryEntries"])
+
+		# --- YouTube downloads ---
+		_addSectionHeader(helper, self, _("YouTube downloads"))
+
+		self.ytVersionLabel = wx.StaticText(self, label=self._ytVersionText())
+		helper.addItem(self.ytVersionLabel)
+
+		ytUpdateBtn = wx.Button(self, label=_("&Check for yt-dlp updates"))
+		ytUpdateBtn.Bind(wx.EVT_BUTTON, self.onCheckYtDlpUpdates)
+		helper.addItem(ytUpdateBtn)
+
+		if _isWindows7():
+			self.quickJsVersionLabel = wx.StaticText(self, label=self._quickJsVersionText())
+			helper.addItem(self.quickJsVersionLabel)
+
+			quickJsDownloadBtn = wx.Button(self, label=_("&Download QuickJS"))
+			quickJsDownloadBtn.Bind(wx.EVT_BUTTON, self.onDownloadQuickJs)
+			helper.addItem(quickJsDownloadBtn)
+
+		self.convertYouTubeCheckbox = helper.addItem(
+			wx.CheckBox(self, label=_("Convert YouTube audio to MP3"))
+		)
+		self.convertYouTubeCheckbox.SetValue(config.conf["cloudUploader"]["convertYouTubeToMp3"])
+		_convertNote = wx.StaticText(
+			self,
+			label=_(
+				"Conversion needs ffmpeg. Without ffmpeg, the audio downloads in its original "
+				"format (usually Opus) and is uploaded that way, even when this box is checked."
+			),
+		)
+		_convertNote.Wrap(380)
+		helper.addItem(_convertNote)
+
+		self.keepYouTubeCheckbox = helper.addItem(
+			wx.CheckBox(self, label=_("Keep the downloaded YouTube audio after uploading"))
+		)
+		self.keepYouTubeCheckbox.SetValue(config.conf["cloudUploader"]["keepYouTubeDownload"])
 
 		# --- Voice recording ---
 		_addSectionHeader(helper, self, _("Voice recording"))
@@ -5671,6 +6781,13 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 		)
 		self.ffmpegPathCtrl.SetValue(config.conf["cloudUploader"]["ffmpegPath"])
 
+		self.ffmpegVersionLabel = wx.StaticText(self, label=self._ffmpegVersionText())
+		helper.addItem(self.ffmpegVersionLabel)
+
+		ffmpegDownloadBtn = wx.Button(self, label=_("&Download ffmpeg"))
+		ffmpegDownloadBtn.Bind(wx.EVT_BUTTON, self.onDownloadFfmpeg)
+		helper.addItem(ffmpegDownloadBtn)
+
 		self.autoStartRecordingCheckbox = helper.addItem(
 			wx.CheckBox(
 				self,
@@ -5731,6 +6848,148 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 	def onDonate(self, evt):
 		webbrowser.open("https://ko-fi.com/naday")
 
+	def _ffmpegVersionText(self):
+		# The panel never runs ffmpeg itself: it only shows the last
+		# version checked during this session, if any.
+		if "ffmpeg" not in _VERSION_CACHE:
+			return _("ffmpeg version: checked when needed")
+		version = _VERSION_CACHE["ffmpeg"]
+		if version:
+			return _("ffmpeg version: {version}").format(version=version)
+		return _(
+			"ffmpeg is not installed yet. It is needed to encode voice recordings to MP3 or FLAC "
+			"and to convert YouTube audio to MP3."
+		)
+
+	def onDownloadFfmpeg(self, evt):
+		# Pressing this button is itself consent to download ffmpeg.
+		def onSuccess(path):
+			try:
+				config.conf["cloudUploader"]["ffmpegPath"] = path
+				config.conf.save()
+			except Exception:
+				pass
+			try:
+				self.ffmpegPathCtrl.SetValue(path)
+			except Exception:
+				pass
+			try:
+				# Run the check once now that ffmpeg was just downloaded,
+				# so the label below shows the real version.
+				_getInstalledFfmpegVersion()
+				self.ffmpegVersionLabel.SetLabel(self._ffmpegVersionText())
+			except Exception:
+				pass
+			ui.message(_("ffmpeg downloaded and ready to use."))
+
+		def onFailure(error):
+			if error:
+				ui.message(_("Could not download ffmpeg: {error}").format(error=error))
+			else:
+				ui.message(_("ffmpeg download cancelled"))
+
+		if not startFfmpegDownload(self, onSuccess, onFailure):
+			ui.message(_("An ffmpeg download is already in progress"))
+
+	def _quickJsVersionText(self):
+		# The panel never runs QuickJS itself: it only shows the last
+		# version checked during this session, if any.
+		if "quickjs" not in _VERSION_CACHE:
+			return _("QuickJS version: checked when needed")
+		version = _VERSION_CACHE["quickjs"]
+		if version:
+			return _("QuickJS version: {version}").format(version=version)
+		return _(
+			"QuickJS is not installed yet. It is needed for YouTube downloads on Windows 7."
+		)
+
+	def onDownloadQuickJs(self, evt):
+		# Pressing this button is itself consent to set up QuickJS.
+		def onSuccess(path):
+			try:
+				self.quickJsVersionLabel.SetLabel(self._quickJsVersionText())
+			except Exception:
+				pass
+			ui.message(_("QuickJS is ready to use."))
+
+		def onFailure(error):
+			if error:
+				ui.message(_("Could not set up QuickJS: {error}").format(error=error))
+			else:
+				ui.message(_("QuickJS setup cancelled"))
+
+		if not startQuickJsDownload(self, onSuccess, onFailure):
+			ui.message(_("A QuickJS setup is already in progress"))
+
+	def _ytVersionText(self):
+		# The panel never runs yt-dlp itself: it only shows the last
+		# version checked during this session, if any.
+		if "ytdlp" not in _VERSION_CACHE:
+			return _("yt-dlp version: checked when needed")
+		version = _VERSION_CACHE["ytdlp"]
+		if version:
+			text = _("yt-dlp version: {version}").format(version=version)
+			if _isWindows7():
+				text += " " + _("(newest version for Windows 7)")
+			return text
+		return _("yt-dlp is not installed yet. It will be downloaded the first time you paste a YouTube link.")
+
+	def onCheckYtDlpUpdates(self, evt):
+		# Pressing this button is itself consent to download yt-dlp if it
+		# is missing, or to replace it with a newer version.
+		threading.Thread(target=self._checkYtDlpUpdatesThread, daemon=True).start()
+		ui.message(_("Checking for yt-dlp updates, please wait..."))
+
+	def _checkYtDlpUpdatesThread(self):
+		try:
+			installed = _getInstalledYtDlpVersion()
+			latest = _getLatestYtDlpVersion()
+			if latest is None:
+				wx.CallAfter(
+					ui.message,
+					_("Could not check for yt-dlp updates. Check your internet connection and try again."),
+				)
+				return
+			installedParsed = _parseYtDlpVersion(installed)
+			latestParsed = _parseYtDlpVersion(latest)
+			if (
+				installed is not None
+				and installedParsed is not None
+				and latestParsed is not None
+				and installedParsed >= latestParsed
+			):
+				if _isWindows7():
+					message = _(
+						"yt-dlp is up to date (version {version}, the newest version that supports Windows 7)."
+					).format(version=installed)
+				else:
+					message = _("yt-dlp is up to date (version {version}).").format(version=installed)
+				wx.CallAfter(ui.message, message)
+				return
+			# A newer version is available, or nothing is installed yet.
+			_downloadedPath, usedFallback = _downloadYtDlpExe(None, None)
+			newVersion = _getInstalledYtDlpVersion() or latest
+			wx.CallAfter(self._onYtDlpUpdated, newVersion, usedFallback)
+		except Exception as e:
+			log.error("Cloud Uploader: yt-dlp update check failed: %s" % e)
+			wx.CallAfter(ui.message, _("Could not update yt-dlp: {error}").format(error=e))
+
+	def _onYtDlpUpdated(self, version, usedFallback=False):
+		try:
+			self.ytVersionLabel.SetLabel(self._ytVersionText())
+		except Exception:
+			pass
+		if usedFallback:
+			ui.message(
+				_(
+					"yt-dlp updated to version {version}. The Windows 7 build could "
+					"not be downloaded, so the older official version was installed "
+					"instead. It may not work with current YouTube."
+				).format(version=version)
+			)
+		else:
+			ui.message(_("yt-dlp updated to version {version}.").format(version=version))
+
 	def onOpenRecordingsFolder(self, evt):
 		try:
 			_openRecordingsFolder()
@@ -5778,6 +7037,8 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 		config.conf["cloudUploader"]["showOnlyWorkingHosts"] = self.onlyWorkingCheckbox.GetValue()
 		config.conf["cloudUploader"]["recordingFormat"] = self._formatKeys[self.formatChoice.GetSelection()]
 		config.conf["cloudUploader"]["audioQuality"] = self._qualityKeys[self.qualityChoice.GetSelection()]
+		config.conf["cloudUploader"]["convertYouTubeToMp3"] = self.convertYouTubeCheckbox.GetValue()
+		config.conf["cloudUploader"]["keepYouTubeDownload"] = self.keepYouTubeCheckbox.GetValue()
 		config.conf["cloudUploader"]["ffmpegPath"] = self.ffmpegPathCtrl.GetValue()
 		config.conf["cloudUploader"]["micDeviceId"] = self._micDevices[self.micDeviceChoice.GetSelection()][0]
 		config.conf["cloudUploader"]["systemDeviceId"] = self._systemDevices[self.systemDeviceChoice.GetSelection()][0] or ""
@@ -5865,6 +7126,97 @@ class TermsDialog(wx.Dialog):
 		self.EndModal(wx.ID_CANCEL)
 
 
+def _getCopiedFilesFromClipboard():
+	"""Returns the paths of files copied in Explorer (CF_HDROP), or
+	an empty list when the clipboard holds no files or cannot be
+	read. Only file references are read, never clipboard text, so
+	this never picks up a YouTube link on its own."""
+	try:
+		if not wx.TheClipboard.Open():
+			return []
+		try:
+			data = wx.FileDataObject()
+			if wx.TheClipboard.GetData(data):
+				return list(data.GetFilenames())
+			return []
+		finally:
+			wx.TheClipboard.Close()
+	except Exception:
+		return []
+
+
+class UploadSourceDialog(wx.Dialog):
+	"""Lets the user paste a file path, a folder path, or a YouTube
+	link, or browse for a file with the standard file picker. A
+	YouTube link pasted here goes straight to the download and never
+	touches the picker, so the picker cannot download its web page."""
+
+	def __init__(self, parent):
+		super().__init__(parent, title=_("Upload a file"))
+		self._browsePressed = False
+		mainSizer = wx.BoxSizer(wx.VERTICAL)
+		label = wx.StaticText(
+			self,
+			label=_("Paste a file path, a folder path, or a YouTube link, or browse for a file:"),
+		)
+		mainSizer.Add(label, flag=wx.ALL, border=10)
+		self.textCtrl = wx.TextCtrl(self)
+		mainSizer.Add(self.textCtrl, flag=wx.LEFT | wx.RIGHT | wx.EXPAND, border=10)
+		self.textCtrl.SetFocus()
+		# The field starts empty and is never filled in
+		# automatically: nothing is pasted for the user. Pasting is
+		# manual only, see onPaste: Ctrl+V with a file copied in
+		# Explorer inserts the file's path, and Ctrl+V with text
+		# pastes the text as usual.
+		self.textCtrl.Bind(wx.EVT_TEXT_PASTE, self.onPaste)
+		browseBtn = wx.Button(self, label=_("&Browse..."))
+		browseBtn.Bind(wx.EVT_BUTTON, self.onBrowse)
+		mainSizer.Add(browseBtn, flag=wx.ALL | wx.ALIGN_CENTER, border=10)
+		btnSizer = wx.StdDialogButtonSizer()
+		okBtn = wx.Button(self, id=wx.ID_OK, label=_("&OK"))
+		okBtn.SetDefault()
+		cancelBtn = wx.Button(self, id=wx.ID_CANCEL, label=_("Cancel"))
+		btnSizer.AddButton(okBtn)
+		btnSizer.AddButton(cancelBtn)
+		btnSizer.Realize()
+		mainSizer.Add(btnSizer, flag=wx.ALL | wx.ALIGN_CENTER, border=10)
+		self.SetSizerAndFit(mainSizer)
+		self.SetSize((500, self.GetSize().GetHeight()))
+		self.SetEscapeId(wx.ID_CANCEL)
+
+	def onPaste(self, evt):
+		"""Manual paste only, on Ctrl+V or the context-menu Paste.
+		A file copied in Explorer puts a file reference on the
+		clipboard, not text, so the default paste would insert
+		nothing: insert the first copied file's path at the cursor,
+		replacing the current selection. With text on the clipboard
+		(a YouTube link, a typed file path) the default paste runs
+		unchanged. Empty or unreadable clipboard: nothing happens.
+		Only file references are read here, never clipboard text."""
+		try:
+			copiedFiles = _getCopiedFilesFromClipboard()
+		except Exception:
+			copiedFiles = []
+		if not copiedFiles:
+			evt.Skip()
+			return
+		try:
+			start, end = self.textCtrl.GetSelection()
+			self.textCtrl.Replace(start, end, copiedFiles[0])
+		except Exception:
+			pass
+
+	def onBrowse(self, evt):
+		self._browsePressed = True
+		self.EndModal(wx.ID_CANCEL)
+
+	def getText(self):
+		return self.textCtrl.GetValue()
+
+	def browsePressed(self):
+		return self._browsePressed
+
+
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	scriptCategory = _("Cloud Uploader")
 
@@ -5873,13 +7225,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._uploading = False
 		self._progressDialog = None
 		self._cancelEvent = None
-		self._lastSpokenPercent = -10
 		self._expiryLabel = None
 		self._expirySeconds = None
 		self._currentFileName = None
 		self._currentHost = None
 		self._currentPath = None
 		self._currentExpiryCode = None
+		self._currentSourceUrl = None
+		# A YouTube download in progress (separate from self._uploading,
+		# which only covers the actual file upload that comes after it).
+		self._ytDownloading = False
+		self._ytProgressDialog = None
+		self._ytLastSpokenStatus = None
+		self._ytCancelEvent = None
+		self._ytProcess = None
 		self._history = _pruneExpired(_loadHistory())
 		self._selectionDialog = None
 		self._historyDialog = None
@@ -5938,6 +7297,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def terminate(self):
 		try:
+			if self._ytDownloading and self._ytProcess is not None:
+				if self._ytCancelEvent is not None:
+					self._ytCancelEvent.set()
+				_terminateProcessTree(self._ytProcess)
+				self._ytProcess = None
+		except Exception:
+			pass
+		try:
+			_terminateAllChildProcesses()
+		except Exception:
+			pass
+		try:
 			if self._bgRecording or self._bgMicRecorder is not None or self._bgSysRecorder is not None:
 				self._abortBackgroundRecording()
 		except Exception:
@@ -5979,6 +7350,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._uploading:
 			ui.message(_("An upload is already in progress"))
 			return
+		if self._ytDownloading:
+			ui.message(_("A YouTube download is already in progress"))
+			return
 		if self._selectionDialog is not None:
 			self._focusExistingDialog(self._selectionDialog)
 			ui.message(_("A Cloud Uploader dialog is already open"))
@@ -5993,7 +7367,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			or config.conf["cloudUploader"]["showHistoryInMenu"]
 		):
 			# Only "Upload a file" would remain; skip the menu and go straight there.
-			wx.CallAfter(self._showFileDialog)
+			wx.CallAfter(self._showUploadSourceDialog)
 			return
 		self._menuOpen = True
 		wx.CallAfter(self._showMainMenu)
@@ -6031,7 +7405,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._menuOpen = False
 
 	def _onMenuUpload(self):
-		wx.CallAfter(self._showFileDialog)
+		wx.CallAfter(self._showUploadSourceDialog)
 
 	def _onMenuRecord(self):
 		wx.CallAfter(self._showRecordDialog)
@@ -6400,30 +7774,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		deleteAfterUpload = result == RESULT_UPLOAD_NO_SAVE
 		self._startUploadQueue(paths, deleteAfterUpload)
 
-	def _showSourceChoice(self):
-		gui.mainFrame.prePopup()
-		try:
-			choiceDlg = wx.SingleChoiceDialog(
-				gui.mainFrame,
-				_("What would you like to upload?"),
-				_("Cloud Uploader"),
-				[_("Choose an existing file from disk"), _("Record a new voice clip")],
-			)
-			self._selectionDialog = choiceDlg
-			try:
-				if choiceDlg.ShowModal() != wx.ID_OK:
-					return
-				index = choiceDlg.GetSelection()
-			finally:
-				choiceDlg.Destroy()
-				self._selectionDialog = None
-		finally:
-			gui.mainFrame.postPopup()
-		if index == 0:
-			wx.CallAfter(self._showFileDialog)
-		elif index == 1:
-			wx.CallAfter(self._showRecordDialog)
-
 	def _showRecordDialog(self):
 		gui.mainFrame.prePopup()
 		try:
@@ -6469,11 +7819,62 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return
 		ffmpegPath = _findFfmpeg()
 		if not ffmpegPath:
-			wx.CallAfter(self._warnFfmpegNotFound, wavPath, formatKey)
+			# May be reached from the upload-completion path; ask on the
+			# main thread since the question is a modal dialog.
+			wx.CallAfter(self._offerFfmpegDownloadForRecording, wavPath, formatKey)
 			return
+		self._startEncodeThread(ffmpegPath, wavPath, formatKey)
+
+	def _startEncodeThread(self, ffmpegPath, wavPath, formatKey):
 		ui.message(_("Encoding, please wait..."))
 		thread = threading.Thread(target=self._encodeThread, args=(ffmpegPath, wavPath, formatKey), daemon=True)
 		thread.start()
+
+	def _offerFfmpegDownload(self, onSuccess, onDecline):
+		"""Asks whether to download ffmpeg now. Must be called on the main
+		thread. If the user says yes, downloads it with a progress dialog
+		and calls onSuccess(path); if the user says no, or the download is
+		cancelled or fails, calls onDecline(error) with None for a plain no
+		or a cancel, or the error text on failure."""
+		if gui.messageBox(
+			_(
+				"Cloud Uploader could not find ffmpeg, a small free tool it uses "
+				"to encode audio. Download the latest version now? It is about "
+				"120 MB, comes from gyan.dev, and will be stored in Cloud "
+				"Uploader's data folder."
+			),
+			_("Download ffmpeg?"),
+			wx.YES | wx.NO | wx.ICON_QUESTION,
+			gui.mainFrame,
+		) != wx.YES:
+			onDecline(None)
+			return
+		if not startFfmpegDownload(
+			gui.mainFrame,
+			lambda path: self._onFfmpegDownloaded(path, onSuccess),
+			onDecline,
+		):
+			ui.message(_("An ffmpeg download is already in progress"))
+			onDecline(None)
+
+	def _onFfmpegDownloaded(self, path, onSuccess):
+		try:
+			config.conf["cloudUploader"]["ffmpegPath"] = path
+			config.conf.save()
+		except Exception:
+			pass
+		onSuccess(path)
+
+	def _offerFfmpegDownloadForRecording(self, wavPath, formatKey):
+		self._offerFfmpegDownload(
+			onSuccess=lambda path: self._startEncodeThread(path, wavPath, formatKey),
+			onDecline=lambda error: self._onFfmpegDeclinedForRecording(wavPath, formatKey, error),
+		)
+
+	def _onFfmpegDeclinedForRecording(self, wavPath, formatKey, error):
+		if error:
+			ui.message(_("Could not download ffmpeg: {error}").format(error=error))
+		self._warnFfmpegNotFound(wavPath, formatKey)
 
 	def _warnFfmpegNotFound(self, wavPath, formatKey):
 		formatLabel = dict((key, label) for key, ext, label in RECORDING_FORMATS).get(formatKey, formatKey)
@@ -6527,37 +7928,813 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		)
 		self._startHostSelection(wavPath)
 
-	def _showFileDialog(self):
+	def _showUploadSourceDialog(self):
+		"""Opens the upload source dialog: paste a file path, a folder
+		path, or a YouTube link, or press Browse for the standard file
+		picker. A YouTube link pasted here goes straight to the
+		download and never touches the picker, so the picker cannot
+		download its web page."""
+		gui.mainFrame.prePopup()
+		try:
+			sourceDlg = UploadSourceDialog(gui.mainFrame)
+			self._selectionDialog = sourceDlg
+			try:
+				result = sourceDlg.ShowModal()
+				text = sourceDlg.getText()
+				browsePressed = sourceDlg.browsePressed()
+			finally:
+				sourceDlg.Destroy()
+				self._selectionDialog = None
+		finally:
+			gui.mainFrame.postPopup()
+		if browsePressed:
+			self._showStandardFileDialog()
+			return
+		if result != wx.ID_OK:
+			return
+		self._routePastedText(text)
+
+	def _routePastedText(self, text):
+		"""Routes text from the upload source dialog: a YouTube link
+		starts a YouTube download straight away, an existing file is
+		uploaded, a folder reopens the picker in that folder, and
+		empty text opens the picker for browsing."""
+		text = (text or "").strip()
+		# Windows "Copy as path" wraps text in double quotes.
+		if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+			text = text[1:-1]
+		url = _isYouTubeUrl(text)
+		if url:
+			self._startYouTubeDownload(url)
+			return
+		if not text:
+			# Empty field: open the picker for browsing. The
+			# clipboard is never read here.
+			self._showStandardFileDialog()
+			return
+		if os.path.isfile(text):
+			self._pendingUploadPaths = []
+			self._deleteAfterUploadFlag = False
+			self._startHostSelection(text)
+			return
+		if os.path.isdir(text):
+			self._showStandardFileDialog(defaultDir=text)
+			return
+		ui.message(_("That is not a YouTube link, a file, or a folder."))
+
+	def _showStandardFileDialog(self, defaultDir=None):
+		"""Opens the standard file picker, for browsing for a file
+		only. Reached from the upload source dialog's Browse button,
+		or when a pasted folder path should open the picker in that
+		folder, or when the dialog's text field was left empty. Links
+		are pasted in the dialog, never in the picker; if a link is
+		pasted into the file name field anyway, the picker downloads
+		its web page instead of handing the link back, and that
+		downloaded page is sorted out by _handlePickerDownloadedPage."""
 		gui.mainFrame.prePopup()
 		try:
 			fileDlg = wx.FileDialog(
 				gui.mainFrame,
 				message=_("Select a file to upload"),
 				wildcard=_("All files") + " (*.*)|*.*",
-				style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST,
+				style=wx.FD_OPEN,
+				defaultDir=defaultDir or "",
 			)
 			self._selectionDialog = fileDlg
 			try:
 				if fileDlg.ShowModal() != wx.ID_OK:
 					return
 				path = fileDlg.GetPath()
+				typedName = fileDlg.GetFilename()
 			finally:
 				fileDlg.Destroy()
 				self._selectionDialog = None
 		finally:
 			gui.mainFrame.postPopup()
-		if path:
+		self._handlePickedText(path, typedName)
+
+	def _handlePickerDownloadedPage(self, path):
+		"""Checks whether a file the picker returned is actually a web
+		page the picker downloaded itself. That is what the Windows
+		file picker does when a https link is pasted into the file
+		name field: the page lands as a temp file called watch[1]
+		instead of the link coming back. When the page carries no
+		video ID, the link is read from the clipboard instead (the
+		user copied it to paste it) and the audio is downloaded
+		from there. Returns True when the file was handled here (a
+		YouTube download was started, or the user was told the page
+		could not be read), and False when the file should be
+		uploaded normally."""
+		try:
+			with open(path, "rb") as f:
+				head = f.read(2048)
+		except Exception:
+			return False
+		# HTML detection: optional UTF-8 BOM, then <!DOCTYPE html or
+		# <html (case-insensitive). Anything else is a normal file.
+		try:
+			headText = head.decode("utf-8", errors="ignore")
+		except Exception:
+			return False
+		stripped = headText.lstrip("\ufeff \t\r\n")
+		lower = stripped.lower()
+		if not (lower.startswith("<!doctype html") or lower.startswith("<html")):
+			return False
+		try:
+			with open(path, "rb") as f:
+				page = f.read(2 * 1024 * 1024).decode("utf-8", errors="ignore")
+		except Exception:
+			return False
+		videoId, strong = _videoIdFromYouTubePageText(page)
+		pickerPage = _looksLikePickerDownloadedPage(path)
+		if videoId and (strong or pickerPage):
+			# This was a pasted YouTube link the picker downloaded as
+			# a page: download the audio from it instead. Only remove
+			# the temp file when it clearly came from the picker; a
+			# page the user saved themselves stays untouched.
+			if pickerPage:
+				try:
+					os.remove(path)
+				except Exception:
+					pass
+			ui.message(_("Downloading audio from YouTube."))
+			self._startYouTubeDownload("https://www.youtube.com/watch?v=" + videoId)
+			return True
+		if pickerPage:
+			# A picker-downloaded page, but no video could be read
+			# from it. The link the user pasted is most likely still
+			# on the clipboard (they copied it to paste it), so try
+			# that before giving up - the page itself is never
+			# uploaded either way.
+			clipUrl = None
+			try:
+				clipText = api.getClipText() or ""
+			except Exception:
+				clipText = ""
+			clipText = (clipText or "").strip()
+			# Windows "Copy as path" wraps text in double quotes.
+			if len(clipText) >= 2 and clipText[0] == '"' and clipText[-1] == '"':
+				clipText = clipText[1:-1]
+			clipUrl = _isYouTubeUrl(clipText)
+			if clipUrl:
+				try:
+					os.remove(path)
+				except Exception:
+					pass
+				ui.message(_("Downloading audio from YouTube."))
+				self._startYouTubeDownload(clipUrl)
+				return True
+			try:
+				os.remove(path)
+			except Exception:
+				pass
+			gui.messageBox(
+				_(
+					"The file picker downloaded the YouTube web page instead of the video, "
+					"and the video could not be read from that page, so nothing was uploaded."
+				),
+				_("Could not read the YouTube link"),
+				wx.OK | wx.ICON_WARNING,
+				gui.mainFrame,
+			)
+			return True
+		# A genuine HTML file with no YouTube video in it: upload it
+		# as a normal file.
+		return False
+
+	def _handlePickedText(self, path, typedName):
+		"""Routes what the user entered in the file picker: a YouTube
+		link starts a YouTube download, an existing file is uploaded,
+		a folder reopens the picker in that folder."""
+		# The user may have pasted a YouTube link into the file name
+		# field. Check the raw typed name first: GetPath() can
+		# prepend the picker's current folder to pasted text.
+		for candidate in (typedName, path):
+			url = _isYouTubeUrl((candidate or "").strip())
+			if url:
+				self._startYouTubeDownload(url)
+				return
+		# The picker may have prepended its current folder to a pasted
+		# link, hiding the URL inside the path - try the URL part.
+		if path and "http" in path:
+			url = _isYouTubeUrl(path[path.index("http"):].strip())
+			if url:
+				self._startYouTubeDownload(url)
+				return
+		if path and os.path.isfile(path):
+			if self._handlePickerDownloadedPage(path):
+				return
 			self._pendingUploadPaths = []
 			self._deleteAfterUploadFlag = False
 			self._startHostSelection(path)
+			return
+		# A pasted path (Windows "Copy as path" wraps it in quotes).
+		text = (typedName or "").strip()
+		if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+			text = text[1:-1]
+		if text and os.path.isfile(text):
+			self._pendingUploadPaths = []
+			self._deleteAfterUploadFlag = False
+			self._startHostSelection(text)
+			return
+		if text and os.path.isdir(text):
+			self._showStandardFileDialog(defaultDir=text)
+			return
+		ui.message(_("That is not a YouTube link, a file, or a folder."))
 
-	def _startHostSelection(self, path):
+	def _startYouTubeDownload(self, url):
+		"""Starts a YouTube audio download in a background thread. Makes
+		sure ffmpeg is available (unless the audio is uploaded without
+		converting it, which needs no ffmpeg) and yt-dlp is installed
+		first (asking before downloading ffmpeg or yt-dlp)."""
+		if self._uploading:
+			ui.message(_("An upload is already in progress"))
+			return
+		if self._ytDownloading:
+			ui.message(_("A YouTube download is already in progress"))
+			return
+		if not config.conf["cloudUploader"]["convertYouTubeToMp3"]:
+			# No conversion: the audio is uploaded exactly as
+			# downloaded, so no ffmpeg is needed at all - skip the
+			# ffmpeg check entirely.
+			self._startYouTubeDownloadWithFfmpeg(url, None)
+			return
+		ffmpegPath = _findFfmpeg()
+		if not ffmpegPath:
+			self._offerFfmpegDownload(
+				onSuccess=lambda path: self._startYouTubeDownloadWithFfmpeg(url, path),
+				onDecline=lambda error: self._warnFfmpegNotFoundForYouTube(error, url),
+			)
+			return
+		self._startYouTubeDownloadWithFfmpeg(url, ffmpegPath)
+
+	def _warnFfmpegNotFoundForYouTube(self, error, url):
+		if error:
+			ui.message(_("Could not download ffmpeg: {error}").format(error=error))
+		gui.messageBox(
+			_(
+				"Cloud Uploader could not find ffmpeg, so this audio will be downloaded in its "
+				"original format (usually Opus) and uploaded that way, even though \"Convert "
+				"YouTube audio to MP3\" is checked. If ffmpeg is installed, open NVDA's settings, "
+				"go to Cloud Uploader, and set the path to ffmpeg.exe there; leave it blank to have "
+				"Cloud Uploader search your PATH and a few common install locations automatically."
+			),
+			_("ffmpeg not found"),
+			wx.OK | wx.ICON_WARNING,
+			gui.mainFrame,
+		)
+		# No ffmpeg: fall back to the unconverted download, exactly as
+		# if the conversion setting were off for this download only.
+		self._startYouTubeDownloadWithFfmpeg(url, None, convert=False)
+
+	def _startYouTubeDownloadWithFfmpeg(self, url, ffmpegPath, convert=None):
+		if _isWindows7() and _getInstalledQuickJsVersion() is None:
+			# QuickJS is needed for YouTube downloads on Windows 7.
+			self._offerQuickJsDownload(
+				onSuccess=lambda path: self._startYouTubeDownloadWithQuickJs(url, ffmpegPath, convert),
+				onDecline=lambda error: self._warnQuickJsNotFound(error),
+			)
+			return
+		self._startYouTubeDownloadWithQuickJs(url, ffmpegPath, convert)
+
+	def _offerQuickJsDownload(self, onSuccess, onDecline):
+		"""Asks whether to download QuickJS now. Must be called on the
+		main thread. If the user says yes, downloads it with a progress
+		dialog and calls onSuccess(path); if the user says no, or the
+		download is cancelled or fails, calls onDecline(error) with None
+		for a plain no or a cancel, or the error text on failure."""
+		message = _(
+			"Since you're using Windows 7, I need one other tool called "
+			"QuickJS to download audio from YouTube. Do you want to "
+			"download it now? It is a small free tool, about 2 MB, from "
+			"GitHub, and will be stored in Cloud Uploader's data folder."
+		)
+		title = _("Download QuickJS?")
+		if gui.messageBox(
+			message,
+			title,
+			wx.YES | wx.NO | wx.ICON_QUESTION,
+			gui.mainFrame,
+		) != wx.YES:
+			onDecline(None)
+			return
+		if not startQuickJsDownload(gui.mainFrame, onSuccess, onDecline):
+			ui.message(_("A QuickJS setup is already in progress"))
+			onDecline(None)
+
+	def _warnQuickJsNotFound(self, error):
+		if error:
+			ui.message(_("Could not set up QuickJS: {error}").format(error=error))
+		gui.messageBox(
+			_(
+				"YouTube downloads on Windows 7 need QuickJS, a small free "
+				"tool that solves YouTube's puzzles before the audio can be "
+				"downloaded. Without it, YouTube downloads will not work on "
+				"this computer."
+			),
+			_("QuickJS not found"),
+			wx.OK | wx.ICON_WARNING,
+			gui.mainFrame,
+		)
+
+	def _startYouTubeDownloadWithQuickJs(self, url, ffmpegPath, convert=None):
+		self._currentSourceUrl = url
+		if not os.path.isfile(_getYtDlpPath()):
+			if _isWindows7():
+				consentMessage = _(
+					"Cloud Uploader needs yt-dlp, a small free tool, to download "
+					"audio from YouTube. Download the Windows 7 build (an "
+					"unofficial build made for Windows 7) from GitHub now? It "
+					"will be stored in Cloud Uploader's data folder and updated "
+					"automatically when YouTube changes break it."
+				)
+			else:
+				consentMessage = _(
+					"Cloud Uploader needs yt-dlp, a small free tool, to download "
+					"audio from YouTube. Download the latest version from GitHub "
+					"now? It will be stored in Cloud Uploader's data folder and "
+					"updated automatically when YouTube changes break it."
+				)
+			if gui.messageBox(
+				consentMessage,
+				_("Download yt-dlp?"),
+				wx.YES | wx.NO | wx.ICON_QUESTION,
+				gui.mainFrame,
+			) != wx.YES:
+				self._currentSourceUrl = None
+				return
+		self._ytDownloading = True
+		self._ytCancelEvent = _CancelToken()
+		self._ytProcess = None
+		self._ytLastSpokenStatus = None
+		gui.mainFrame.prePopup()
+		self._ytProgressDialog = UploadProgressDialog(
+			gui.mainFrame,
+			_("YouTube download"),
+			_("Downloading audio from YouTube..."),
+		)
+		self._ytProgressDialog.setOnCancel(self._onYtProgressDialogCancelRequested)
+		self._ytProgressDialog.Show()
+		self._ytProgressDialog.SetFocus()
+		thread = threading.Thread(
+			target=self._youTubeDownloadThread, args=(url, ffmpegPath, False, convert), daemon=True
+		)
+		thread.start()
+
+	def _onYtProgressDialogCancelRequested(self):
+		if self._ytCancelEvent is not None:
+			self._ytCancelEvent.set()
+		proc = self._ytProcess
+		if proc is not None:
+			_terminateProcessTree(proc)
+
+	def _speakYtStatus(self, message):
+		"""Speaks the status words of a YouTube progress message once
+		per phase ("Downloading audio", "Converting to MP3"), never
+		the percent. Must run on the main thread: call it directly
+		there, or post it with wx.CallAfter from a background thread.
+		_updateYtProgress shares the _ytLastSpokenStatus tracker, so
+		a status spoken here is not repeated by the per-percent
+		callback, and vice versa."""
+		status = _progressStatus(message)
+		if status and status != self._ytLastSpokenStatus:
+			self._ytLastSpokenStatus = status
+			ui.message(status)
+
+	def _updateYtProgress(self, percent, message):
+		if not self._ytProgressDialog:
+			return
+		# Speak the phase status FIRST, before the gauge moves: NVDA
+		# announces the gauge's new value natively, and if that
+		# announcement is queued first it can drown the status.
+		# The status is spoken once per phase (see _speakYtStatus);
+		# the percent is never spoken.
+		self._speakYtStatus(message)
+		try:
+			self._ytProgressDialog.updateProgress(percent, message)
+		except RuntimeError:
+			return
+
+	def _onYtDlpDownloadProgress(self, percent):
+		wx.CallAfter(
+			self._updateYtProgress,
+			percent,
+			_("Downloading yt-dlp: {percent}%").format(percent=percent),
+		)
+
+	def _youTubeDownloadThread(self, url, ffmpegPath, retried, convert=None):
+		try:
+			mp3Path = self._runYtDlpDownload(url, ffmpegPath, retried, convert)
+		except UploadCancelledError:
+			wx.CallAfter(self._onYouTubeCancelled)
+			return
+		except _YouTubeConversionError as e:
+			log.error("Cloud Uploader: YouTube conversion failed: %s" % e)
+			wx.CallAfter(self._onYouTubeConversionError, str(e))
+			return
+		except Exception as e:
+			log.error("Cloud Uploader: YouTube download failed: %s" % e)
+			wx.CallAfter(self._onYouTubeError, str(e))
+			return
+		wx.CallAfter(self._onYouTubeComplete, mp3Path)
+
+	def _runYtDlpDownload(self, url, ffmpegPath, retried, convert=None):
+		"""Downloads the audio of url with yt-dlp as-is, then converts it
+		to MP3 with ffmpeg (see _convertDownloadedAudioToMp3) unless
+		the user turned that off (then the audio is kept exactly as
+		downloaded, usually Opus in a .webm file). convert overrides
+		the setting for this one download when it is not None: the
+		ffmpeg-missing fallback passes False so the download still goes
+		ahead unconverted even though the setting is on. Returns the path
+		of the finished file, in the downloads folder. Raises
+		UploadCancelledError on cancel, or Exception with yt-dlp's own
+		error text on failure. Retried once with a fresh yt-dlp if the
+		failure looks like an outdated extractor and a newer version
+		exists; if yt-dlp is already up to date, the failure is raised
+		plainly instead of re-downloading a copy that would change
+		nothing."""
+		exePath = _getYtDlpPath()
+		if not os.path.isfile(exePath) or _getInstalledYtDlpVersion() is None:
+			# Missing, or present but won't run - (re)download it first.
+			wx.CallAfter(self._updateYtProgress, 0, _("Downloading yt-dlp..."))
+			_downloadedPath, usedFallback = _downloadYtDlpExe(self._onYtDlpDownloadProgress, self._ytCancelEvent)
+			exePath = _getYtDlpPath()
+			if usedFallback:
+				wx.CallAfter(
+					ui.message,
+					_(
+						"The Windows 7 build of yt-dlp could not be downloaded, so the "
+						"older official version {version} was installed instead. It may "
+						"not work with current YouTube."
+					).format(version=YTDLP_WIN7_VERSION),
+				)
+		tmpDir = tempfile.mkdtemp(prefix="cloudUploaderYt-")
+		try:
+			if convert is None:
+				convert = config.conf["cloudUploader"]["convertYouTubeToMp3"]
+			args = [
+				exePath,
+				"--no-playlist",
+				"--newline",
+				"--no-warnings",
+				"-f", "bestaudio/best",
+			]
+			# No -x here: yt-dlp downloads the audio as-is, and the
+			# add-on converts it to MP3 itself afterwards (see
+			# _convertDownloadedAudioToMp3), so the conversion can
+			# show a real progress bar instead of hiding inside
+			# yt-dlp's "[ExtractAudio]" phase.
+			args += [
+				"-o", os.path.join(tmpDir, "%(title)s.%(ext)s"),
+				url,
+			]
+			if _isWindows7():
+				# Point yt-dlp at the QuickJS downloaded earlier: YouTube
+				# downloads need an external JavaScript runtime now.
+				quickJsPath = _getQuickJsPath()
+				if os.path.isfile(quickJsPath):
+					args.extend(["--js-runtimes", "quickjs:%s" % quickJsPath])
+			# Say the phase out loud now, before the download starts:
+			# the first progress line can follow milliseconds later,
+			# and its gauge announcement can drown a status spoken
+			# from inside the per-percent flood. Posted to the main
+			# thread (this runs in the download thread). The message
+			# is the same percent message the callback uses, with
+			# percent 0: _speakYtStatus speaks only the status
+			# words, never the number. The callback shares the
+			# tracker, so this is not repeated.
+			wx.CallAfter(
+				self._speakYtStatus,
+				_("Downloading audio: {percent}%").format(percent=0),
+			)
+			creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+			proc = subprocess.Popen(
+				args,
+				stdout=subprocess.PIPE,
+				stderr=subprocess.STDOUT,
+				creationflags=creationflags,
+			)
+			self._ytProcess = proc
+			_registerChildProcess(proc)
+			outputLines = []
+			try:
+				for rawLine in proc.stdout:
+					if self._ytCancelEvent is not None and self._ytCancelEvent.is_set():
+						_terminateProcessTree(proc)
+						raise UploadCancelledError()
+					try:
+						line = rawLine.decode("utf-8", errors="replace").strip()
+					except Exception:
+						continue
+					if not line:
+						continue
+					outputLines.append(line)
+					match = _YTDLP_DOWNLOAD_PROGRESS_RE.search(line)
+					if match:
+						try:
+							percent = int(float(match.group(1)))
+						except Exception:
+							percent = 0
+						wx.CallAfter(
+							self._updateYtProgress,
+							percent,
+							_("Downloading audio: {percent}%").format(percent=percent),
+						)
+			finally:
+				# Always waited on, even on cancel or error: a
+				# terminated yt-dlp must not be left behind, and any
+				# child it spawned (qjs.exe on Windows 7) is killed
+				# with it by _terminateProcessTree above.
+				self._ytProcess = None
+				try:
+					proc.wait(timeout=10)
+				except Exception:
+					_terminateProcessTree(proc)
+					try:
+						proc.wait(timeout=5)
+					except Exception:
+						pass
+				_unregisterChildProcess(proc)
+			if self._ytCancelEvent is not None and self._ytCancelEvent.is_set():
+				raise UploadCancelledError()
+			if proc.returncode != 0:
+				output = "\n".join(outputLines)
+				if not retried and _isExtractorError(output):
+					if _isWindows7() and _getInstalledYtDlpVersion() == YTDLP_WIN7_VERSION:
+						# The last-resort old official version is installed
+						# (the Windows 7 fork could not be downloaded);
+						# re-downloading would only fetch the same frozen
+						# version again, so do not retry: say plainly that
+						# it cannot be updated further on Windows 7.
+						log.warning("Cloud Uploader: yt-dlp extractor failed on Windows 7; the pinned version cannot be updated")
+						raise Exception(
+							_(
+								"{summary} The Windows 7 version of yt-dlp is frozen at "
+								"version {version} and cannot be updated."
+							).format(summary=_ytDlpErrorSummary(output), version=YTDLP_WIN7_VERSION)
+						)
+					# Only re-download when a newer version actually exists:
+					# if yt-dlp is already up to date, a fresh copy would
+					# change nothing, so fail plainly instead. If the
+					# latest version cannot be determined, or either
+					# version cannot be parsed, fall through to the
+					# re-download below: a fresh copy may still fix it.
+					installedVersion = _getInstalledYtDlpVersion()
+					latestVersion = _getLatestYtDlpVersion()
+					installedParsed = _parseYtDlpVersion(installedVersion)
+					latestParsed = _parseYtDlpVersion(latestVersion)
+					if (
+						installedParsed is not None
+						and latestParsed is not None
+						and installedParsed >= latestParsed
+					):
+						log.warning("Cloud Uploader: yt-dlp extractor failed, but yt-dlp is already up to date; not re-downloading")
+						raise Exception(
+							_(
+								"yt-dlp is already up to date, but the download still failed: {summary}"
+							).format(summary=_ytDlpErrorSummary(output))
+						)
+					log.warning("Cloud Uploader: yt-dlp extractor failed, updating yt-dlp and retrying once")
+					wx.CallAfter(
+						self._updateYtProgress, 0, _("yt-dlp looks out of date, updating it...")
+					)
+					_downloadYtDlpExe(self._onYtDlpDownloadProgress, self._ytCancelEvent)
+					return self._runYtDlpDownload(url, ffmpegPath, True, convert)
+				raise Exception(_ytDlpErrorSummary(output))
+			# Find the finished audio file in the temp dir. yt-dlp
+			# downloads it as-is now, whatever YouTube's best audio
+			# is, usually Opus in a .webm file, sometimes AAC in .m4a.
+			exts = (".webm", ".m4a", ".opus", ".ogg", ".mp3", ".wav", ".flac", ".aac")
+			audioFiles = [
+				os.path.join(tmpDir, name)
+				for name in os.listdir(tmpDir)
+				if name.lower().endswith(exts)
+			]
+			if not audioFiles:
+				raise Exception(_("yt-dlp finished but no audio file was created."))
+			audioFiles.sort(key=lambda p: os.path.getmtime(p))
+			srcPath = audioFiles[-1]
+			if convert:
+				if srcPath.lower().endswith(".mp3"):
+					# Already MP3: nothing to convert.
+					pass
+				else:
+					qualityKey = config.conf["cloudUploader"]["audioQuality"]
+					bitrate = dict(
+						(key, br) for key, label, br, rate, comp in AUDIO_QUALITY_LEVELS
+					).get(qualityKey, "320k")
+					srcPath = self._convertDownloadedAudioToMp3(srcPath, ffmpegPath, bitrate)
+			destPath = _uniquePath(os.path.join(_getDownloadsFolder(), os.path.basename(srcPath)))
+			shutil.move(srcPath, destPath)
+			return destPath
+		finally:
+			shutil.rmtree(tmpDir, ignore_errors=True)
+
+	def _convertDownloadedAudioToMp3(self, srcPath, ffmpegPath, bitrate):
+		"""Converts a downloaded YouTube audio file to MP3 with ffmpeg,
+		showing a real determinate progress bar in the YouTube
+		progress dialog. Progress comes from ffmpeg's own stderr:
+		its Duration: line gives the total length, and its -progress
+		out_time_us lines (about twice a second) give how far the
+		encode has got; the gauge is updated only when the percent
+		changes, and only the phase status ("Converting to MP3") is
+		spoken once when it starts — never the percent: NVDA
+		announces the gauge's changes natively, so speaking the
+		percent would only repeat it. Works on
+		Windows 7 as well as newer Windows: plain subprocess and
+		stderr parsing, no newer OS API. Cancelling (Cancel button
+		or Escape) sets the cancel token: the read loop kills ffmpeg
+		and raises UploadCancelledError, and the partial MP3 is left
+		in the temp dir, which the caller removes - nothing reaches
+		the downloads folder, so the keep-youTube cleanup has
+		nothing to delete, exactly as when a download is cancelled.
+		Raises _YouTubeConversionError on failure, with ffmpeg's
+		last error lines. ffmpeg is given the same 600 s timeout as
+		the other encodes."""
+		base, _ext = os.path.splitext(srcPath)
+		destPath = base + ".mp3"
+		args = [
+			ffmpegPath,
+			"-y",
+			"-i", srcPath,
+			"-vn",
+			"-progress", "pipe:2",
+			"-nostats",
+			"-codec:a", "libmp3lame",
+			"-b:a", bitrate,
+			destPath,
+		]
+		# Say the phase out loud now, before ffmpeg starts: the first
+		# progress line can follow milliseconds later, and its gauge
+		# announcement can drown a status spoken from inside the
+		# per-percent flood. Posted to the main thread (this runs in
+		# the download thread). The message is the same percent
+		# message the callback uses, with percent 0: _speakYtStatus
+		# speaks only the status words, never the number. The
+		# callback shares the tracker, so this is not repeated. The
+		# 0% _updateYtProgress call below stays: it resets the gauge
+		# and shows "Converting to MP3..." in the dialog.
+		wx.CallAfter(
+			self._speakYtStatus,
+			_("Converting to MP3: {percent}%").format(percent=0),
+		)
+		creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+		proc = subprocess.Popen(
+			args,
+			stdin=subprocess.DEVNULL,
+			stdout=subprocess.DEVNULL,
+			stderr=subprocess.PIPE,
+			creationflags=creationflags,
+		)
+		# The conversion is now the running child: the Cancel button
+		# and NVDA shutdown kill it through this pointer and the
+		# child-process registry, just like the yt-dlp download.
+		self._ytProcess = proc
+		_registerChildProcess(proc)
+		startTime = time.monotonic()
+		duration = None
+		lastPercent = -1
+		lastErrorLines = []
+		wx.CallAfter(self._updateYtProgress, 0, _("Converting to MP3..."))
+		try:
+			for rawLine in proc.stderr:
+				if self._ytCancelEvent is not None and self._ytCancelEvent.is_set():
+					_terminateProcessTree(proc)
+					raise UploadCancelledError()
+				if time.monotonic() - startTime > _FFMPEG_TIMEOUT_SECONDS:
+					_terminateProcessTree(proc)
+					raise _YouTubeConversionError(_("ffmpeg did not finish in time and was stopped."))
+				try:
+					line = rawLine.decode("utf-8", errors="replace").strip()
+				except Exception:
+					continue
+				if not line:
+					continue
+				lastErrorLines.append(line)
+				if len(lastErrorLines) > 5:
+					lastErrorLines.pop(0)
+				if duration is None:
+					duration = _parseFfmpegDuration(line)
+				elapsed = _parseFfmpegElapsed(line)
+				if elapsed is None:
+					continue
+				percent = _ffmpegConversionPercent(elapsed, duration)
+				if percent is None or percent == lastPercent:
+					continue
+				lastPercent = percent
+				wx.CallAfter(
+					self._updateYtProgress,
+					percent,
+					_("Converting to MP3: {percent}%").format(percent=percent),
+				)
+		finally:
+			# Always waited on, even on cancel or error: a
+			# terminated ffmpeg must not be left behind.
+			self._ytProcess = None
+			try:
+				proc.wait(timeout=10)
+			except Exception:
+				_terminateProcessTree(proc)
+				try:
+					proc.wait(timeout=5)
+				except Exception:
+					pass
+			_unregisterChildProcess(proc)
+		if self._ytCancelEvent is not None and self._ytCancelEvent.is_set():
+			raise UploadCancelledError()
+		if proc.returncode != 0:
+			detail = " ".join(lastErrorLines).strip()
+			if detail:
+				raise _YouTubeConversionError(detail)
+			raise _YouTubeConversionError(_("Unknown error"))
+		return destPath
+
+	def _closeYtProgressDialog(self):
+		if self._ytProgressDialog:
+			dlg = self._ytProgressDialog
+			self._ytProgressDialog = None
+			try:
+				dlg.stopTimer()
+				dlg.Hide()
+			except Exception:
+				pass
+			gui.mainFrame.postPopup()
+			wx.CallAfter(dlg.Destroy)
+
+	def _deleteUnkeptYouTubeDownload(self, path):
+		"""Deletes a downloaded YouTube audio file when the user asked
+		not to keep it. Used when the YouTube flow ends before a
+		successful upload (host/expiry choice cancelled, upload
+		cancelled): with the box checked the file is always kept. A
+		failed upload never reaches this helper, so the file stays and
+		can be retried without re-downloading."""
+		if config.conf["cloudUploader"].get("keepYouTubeDownload", True):
+			return
+		if not path:
+			return
+		try:
+			if os.path.exists(path):
+				os.remove(path)
+		except Exception as e:
+			log.error("Cloud Uploader: could not remove YouTube download: %s" % e)
+
+	def _onYouTubeComplete(self, mp3Path):
+		self._closeYtProgressDialog()
+		self._ytDownloading = False
+		ui.message(_("Download complete, choose where to upload it"))
+		self._pendingUploadPaths = []
+		# The downloaded file is deleted after a successful upload
+		# only when the user asked not to keep it. An upload failure
+		# never deletes it: that path resets this flag so the file
+		# stays for a retry. Cancelling or closing the flow before
+		# the upload, or cancelling the upload itself, deletes it
+		# too when keeping is off (see below and _onCancelled).
+		self._deleteAfterUploadFlag = not config.conf["cloudUploader"]["keepYouTubeDownload"]
+		started = self._startHostSelection(mp3Path, sourceUrl=self._currentSourceUrl)
+		if not started:
+			# Backed out of the host/expiry choice before any upload
+			# started: nothing will clean the file up later.
+			self._deleteUnkeptYouTubeDownload(mp3Path)
+			self._deleteAfterUploadFlag = False
+			self._currentSourceUrl = None
+
+	def _onYouTubeError(self, message):
+		self._closeYtProgressDialog()
+		self._ytDownloading = False
+		self._currentSourceUrl = None
+		gui.messageBox(
+			_("Could not download the audio from YouTube: {error}").format(error=message),
+			_("YouTube download failed"),
+			wx.OK | wx.ICON_ERROR,
+			gui.mainFrame,
+		)
+
+	def _onYouTubeConversionError(self, message):
+		self._closeYtProgressDialog()
+		self._ytDownloading = False
+		self._currentSourceUrl = None
+		gui.messageBox(
+			_("Could not convert the downloaded audio to MP3: {error}").format(error=message),
+			_("YouTube conversion failed"),
+			wx.OK | wx.ICON_ERROR,
+			gui.mainFrame,
+		)
+
+	def _onYouTubeCancelled(self):
+		self._closeYtProgressDialog()
+		self._ytDownloading = False
+		self._currentSourceUrl = None
+		ui.message(_("YouTube download cancelled"))
+
+	def _startHostSelection(self, path, sourceUrl=None):
+		"""Returns True when the upload was started, False when the user
+		backed out of the host/expiry choice before any upload."""
+		self._currentSourceUrl = sourceUrl
 		hostKey = config.conf["cloudUploader"]["defaultHost"]
 		host = HOSTS_BY_KEY.get(hostKey)
 		if host is None:
-			self._chooseHost(path)
-		else:
-			self._chooseExpiry(path, host)
+			return self._chooseHost(path)
+		return self._chooseExpiry(path, host)
 
 	def _chooseHost(self, path):
 		gui.mainFrame.prePopup()
@@ -6566,7 +8743,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._selectionDialog = choiceDlg
 			try:
 				if choiceDlg.ShowModal() != wx.ID_OK:
-					return
+					return False
 				index = choiceDlg.GetSelection()
 			finally:
 				choiceDlg.Destroy()
@@ -6574,14 +8751,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		finally:
 			gui.mainFrame.postPopup()
 		if index < 0 or index >= len(ALL_HOSTS):
-			return
-		self._chooseExpiry(path, ALL_HOSTS[index])
+			return False
+		return self._chooseExpiry(path, ALL_HOSTS[index])
 
 	def _chooseExpiry(self, path, host):
 		if len(host.expiryOptions) == 1:
 			expiryLabel, expiryCode, seconds = host.expiryOptions[0]
 			self._startUpload(path, host, expiryCode, expiryLabel, seconds)
-			return
+			return True
 		gui.mainFrame.prePopup()
 		try:
 			choiceDlg = wx.SingleChoiceDialog(
@@ -6593,7 +8770,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._selectionDialog = choiceDlg
 			try:
 				if choiceDlg.ShowModal() != wx.ID_OK:
-					return
+					return False
 				index = choiceDlg.GetSelection()
 			finally:
 				choiceDlg.Destroy()
@@ -6602,11 +8779,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			gui.mainFrame.postPopup()
 		expiryLabel, expiryCode, seconds = host.expiryOptions[index]
 		self._startUpload(path, host, expiryCode, expiryLabel, seconds)
+		return True
 
 	def _startUpload(self, path, host, expiryCode, expiryLabel, expirySeconds):
 		self._uploading = True
 		self._cancelEvent = _CancelToken()
-		self._lastSpokenPercent = -10
 		self._currentHost = host
 		self._currentPath = path
 		self._currentExpiryCode = expiryCode
@@ -6622,6 +8799,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._progressDialog.setOnCancel(self._onProgressDialogCancelRequested)
 		self._progressDialog.Show()
 		self._progressDialog.SetFocus()
+		# Say the phase out loud once ("Uploading song.mp3..."):
+		# the gauge reports the percent natively, but nothing else
+		# says the upload has started.
+		ui.message(_("Uploading {fileName}...").format(fileName=self._currentFileName))
 		thread = threading.Thread(target=self._uploadThread, args=(path, host, expiryCode), daemon=True)
 		thread.start()
 
@@ -6651,9 +8832,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._progressDialog.updateProgress(percent, _("Uploaded {percent}%").format(percent=percent))
 		except RuntimeError:
 			return
-		if percent >= self._lastSpokenPercent + 10 or percent == 100:
-			self._lastSpokenPercent = percent
-			ui.message(_("Uploaded {percent} percent").format(percent=percent))
+		# No speech here: the phase ("Uploading ...") is spoken once
+		# in _startUpload, and NVDA announces the gauge's changes
+		# natively, so speaking the percent would only repeat it.
 
 	def _closeProgressDialog(self):
 		if self._progressDialog:
@@ -6679,6 +8860,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"uploadedAt": now.isoformat(),
 			"expiresAt": expiresAt.isoformat(),
 		}
+		if self._currentSourceUrl:
+			# Only YouTube downloads carry one - the history dialog
+			# ignores unknown fields, so older entries stay readable.
+			entry["sourceUrl"] = self._currentSourceUrl
+			self._currentSourceUrl = None
 		self._history.insert(0, entry)
 		self._history = self._history[:_getMaxHistoryEntries()]
 		_saveHistory(self._history)
@@ -6725,7 +8911,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._uploading = False
 		gui.mainFrame.prePopup()
 		try:
-			dlg = UploadErrorDialog(gui.mainFrame, message)
+			dlg = UploadErrorDialog(gui.mainFrame, message, self._currentFileName)
 			self._selectionDialog = dlg
 			try:
 				result = dlg.ShowModal()
@@ -6735,6 +8921,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		finally:
 			gui.mainFrame.postPopup()
 		if result == wx.ID_RETRY:
+			if self._currentFileName:
+				ui.message(
+					_("Retrying upload of {fileName}...").format(fileName=self._currentFileName)
+				)
 			self._startUpload(
 				self._currentPath, self._currentHost, self._currentExpiryCode, self._expiryLabel, self._expirySeconds
 			)
@@ -6745,6 +8935,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# don't silently continue on to any other queued file.
 			self._pendingUploadPaths = []
 			self._deleteAfterUploadFlag = False
+			self._currentSourceUrl = None
 
 	def _chooseAnotherHost(self):
 		path = self._currentPath
@@ -6771,7 +8962,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._closeProgressDialog()
 		self._uploading = False
 		self._pendingUploadPaths = []
+		if self._currentSourceUrl:
+			# This upload came from a YouTube download: cancelling it
+			# deletes the downloaded file when keeping is off.
+			# Regular files and recordings carry no source URL, so
+			# they are never deleted here.
+			self._deleteUnkeptYouTubeDownload(self._currentPath)
 		self._deleteAfterUploadFlag = False
+		self._currentSourceUrl = None
 		ui.message(_("Upload cancelled"))
 
 	def _showLinkHistory(self):
