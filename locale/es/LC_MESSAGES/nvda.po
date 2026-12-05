@@ -1216,8 +1216,14 @@ msgstr "No se pudo leer el enlace de YouTube"
 msgid "Upload a file"
 msgstr "Subir un archivo"
 
-msgid "Paste a file path, a folder path, or a YouTube link, or browse for a file:"
-msgstr "Pega la ruta de un archivo, la ruta de una carpeta o un enlace de YouTube, o busca un archivo:"
+msgid "Paste a file, a folder, or a YouTube link, or browse for one:"
+msgstr "Pega un archivo, una carpeta o un enlace de YouTube, o busca uno:"
+
+msgid "Compress and upload?"
+msgstr "¿Comprimir y subir?"
+
+msgid "This is a folder, so it has to be compressed before uploading."
+msgstr "Esto es una carpeta, así que hay que comprimirla antes de subirla."
 
 msgid "&Browse..."
 msgstr "&Examinar..."

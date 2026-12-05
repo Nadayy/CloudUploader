@@ -291,6 +291,44 @@ def _getRecordingsFolder():
 	return folder
 
 
+def _createZipArchive(sourcePath):
+	"""Zips a single file or a whole folder and returns the path of
+	the zip, which lives in the system temp folder. A file goes in
+	at the top level of the zip (song.mp3 -> song.zip, holding
+	song.mp3); a folder keeps its relative paths inside
+	(folder/sub/file.txt stays sub/file.txt). The name is made unique
+	in the temp folder so an older zip is never overwritten. Raises
+	on failure; the caller reports it."""
+	sourcePath = os.path.abspath(sourcePath)
+	if os.path.isfile(sourcePath):
+		base = os.path.splitext(os.path.basename(sourcePath))[0] or "file"
+		root = os.path.dirname(sourcePath)
+		arcRoot = sourcePath
+	elif os.path.isdir(sourcePath):
+		base = os.path.basename(os.path.normpath(sourcePath)) or "folder"
+		root = sourcePath
+		arcRoot = None
+	else:
+		raise ValueError("not a file or a folder: %s" % sourcePath)
+	tempDir = tempfile.gettempdir()
+	zipName = base + ".zip"
+	zipPath = os.path.join(tempDir, zipName)
+	counter = 1
+	while os.path.exists(zipPath):
+		counter += 1
+		zipPath = os.path.join(tempDir, "%s (%d).zip" % (base, counter))
+	with zipfile.ZipFile(zipPath, "w", zipfile.ZIP_DEFLATED) as zf:
+		if arcRoot is not None:
+			zf.write(arcRoot, os.path.basename(arcRoot))
+		else:
+			for dirpath, dirnames, filenames in os.walk(root):
+				dirnames.sort()
+				for name in sorted(filenames):
+					full = os.path.join(dirpath, name)
+					zf.write(full, os.path.relpath(full, root))
+	return zipPath
+
+
 def _getDownloadsFolder():
 	"""YouTube downloads live under Music/CloudUploader/downloads, a
 	sibling of the recordings folder, so downloaded audio is easy to
@@ -7157,7 +7195,7 @@ class UploadSourceDialog(wx.Dialog):
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
 		label = wx.StaticText(
 			self,
-			label=_("Paste a file path, a folder path, or a YouTube link, or browse for a file:"),
+			label=_("Paste a file, a folder, or a YouTube link, or browse for one:"),
 		)
 		mainSizer.Add(label, flag=wx.ALL, border=10)
 		self.textCtrl = wx.TextCtrl(self)
@@ -7245,6 +7283,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._menuOpen = False
 		self._pendingUploadPaths = []
 		self._deleteAfterUploadFlag = False
+		# A temp zip made when a folder was compressed for upload:
+		# deleted when the upload flow ends (success or cancel),
+		# kept while an upload failed so Retry still has a file.
+		self._tempZipPath = None
 		# Headless background recording, reachable via the NVDA+alt+o menu
 		# (or a manually-assigned shortcut for script_toggleBackgroundRecord).
 		self._bgRecording = False
@@ -7933,7 +7975,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		path, or a YouTube link, or press Browse for the standard file
 		picker. A YouTube link pasted here goes straight to the
 		download and never touches the picker, so the picker cannot
-		download its web page."""
+		download its web page. A folder pasted here asks whether to
+		compress it and upload the zip."""
 		gui.mainFrame.prePopup()
 		try:
 			sourceDlg = UploadSourceDialog(gui.mainFrame)
@@ -7957,8 +8000,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _routePastedText(self, text):
 		"""Routes text from the upload source dialog: a YouTube link
 		starts a YouTube download straight away, an existing file is
-		uploaded, a folder reopens the picker in that folder, and
-		empty text opens the picker for browsing."""
+		uploaded as-is (files are never zipped), a folder asks
+		whether to compress it and upload the zip, and empty text
+		opens the picker for browsing."""
 		text = (text or "").strip()
 		# Windows "Copy as path" wraps text in double quotes.
 		if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
@@ -7975,19 +8019,53 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if os.path.isfile(text):
 			self._pendingUploadPaths = []
 			self._deleteAfterUploadFlag = False
-			self._startHostSelection(text)
+			started = self._startHostSelection(text)
+			if not started:
+				self._deleteTempZip()
 			return
 		if os.path.isdir(text):
-			self._showStandardFileDialog(defaultDir=text)
+			if gui.messageBox(
+				_("This is a folder, so it has to be compressed before uploading."),
+				_("Compress and upload?"),
+				wx.YES | wx.NO | wx.ICON_QUESTION,
+				gui.mainFrame,
+			) != wx.YES:
+				# No: back to the upload source dialog so the user
+				# can pick something else.
+				self._showUploadSourceDialog()
+				return
+			self._pendingUploadPaths = []
+			self._deleteAfterUploadFlag = False
+			try:
+				zipPath = self._zipForUpload(text)
+			except Exception as e:
+				log.error("Cloud Uploader: could not zip folder: %s" % e)
+				gui.messageBox(
+					_("Could not zip the folder: {error}").format(error=e),
+					_("Could not zip"),
+					wx.OK | wx.ICON_ERROR,
+					gui.mainFrame,
+				)
+				return
+			started = self._startHostSelection(zipPath)
+			if not started:
+				self._deleteTempZip()
 			return
 		ui.message(_("That is not a YouTube link, a file, or a folder."))
+
+	def _zipForUpload(self, sourcePath):
+		"""Zips a folder for upload and remembers the temp zip so it
+		can be deleted when the upload flow ends. Returns the zip
+		path."""
+		zipPath = _createZipArchive(sourcePath)
+		self._tempZipPath = zipPath
+		return zipPath
 
 	def _showStandardFileDialog(self, defaultDir=None):
 		"""Opens the standard file picker, for browsing for a file
 		only. Reached from the upload source dialog's Browse button,
-		or when a pasted folder path should open the picker in that
-		folder, or when the dialog's text field was left empty. Links
-		are pasted in the dialog, never in the picker; if a link is
+		or when the dialog's text field was left empty. Links are
+		pasted in the dialog, never in the picker; if a link is
 		pasted into the file name field anyway, the picker downloads
 		its web page instead of handing the link back, and that
 		downloaded page is sorted out by _handlePickerDownloadedPage."""
@@ -8661,6 +8739,21 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			gui.mainFrame.postPopup()
 			wx.CallAfter(dlg.Destroy)
 
+	def _deleteTempZip(self):
+		"""Deletes the temp zip made when a folder was compressed
+		for upload, if there is one. Called when the upload flow
+		ends (success or cancel, or backing out before any upload);
+		never called on an upload failure, so the zip stays and the
+		Retry flow still has a file to retry with."""
+		if not self._tempZipPath:
+			return
+		try:
+			if os.path.exists(self._tempZipPath):
+				os.remove(self._tempZipPath)
+		except Exception as e:
+			log.error("Cloud Uploader: could not remove temp zip: %s" % e)
+		self._tempZipPath = None
+
 	def _deleteUnkeptYouTubeDownload(self, path):
 		"""Deletes a downloaded YouTube audio file when the user asked
 		not to keep it. Used when the YouTube flow ends before a
@@ -8888,6 +8981,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					os.remove(finishedPath)
 			except Exception as e:
 				log.error("Cloud Uploader: could not remove recording after upload: %s" % e)
+		# A successful upload ends the flow: the temp zip goes too.
+		self._deleteTempZip()
 		if self._pendingUploadPaths:
 			nextPath = self._pendingUploadPaths.pop(0)
 			self._encodeRecordingThenContinue(nextPath)
@@ -8936,6 +9031,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._pendingUploadPaths = []
 			self._deleteAfterUploadFlag = False
 			self._currentSourceUrl = None
+			# The flow ends here, so the temp zip goes too. (A Retry
+			# or "choose another host" above keeps it, so the file
+			# is still there to retry with.)
+			self._deleteTempZip()
 
 	def _chooseAnotherHost(self):
 		path = self._currentPath
@@ -8947,6 +9046,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._selectionDialog = choiceDlg
 			try:
 				if choiceDlg.ShowModal() != wx.ID_OK:
+					# Backed out of picking another host: the flow
+					# ends here, so the temp zip goes too.
+					self._deleteTempZip()
 					return
 				index = choiceDlg.GetSelection()
 			finally:
@@ -8968,6 +9070,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Regular files and recordings carry no source URL, so
 			# they are never deleted here.
 			self._deleteUnkeptYouTubeDownload(self._currentPath)
+		# Cancelling ends the flow: the temp zip goes too.
+		self._deleteTempZip()
 		self._deleteAfterUploadFlag = False
 		self._currentSourceUrl = None
 		ui.message(_("Upload cancelled"))

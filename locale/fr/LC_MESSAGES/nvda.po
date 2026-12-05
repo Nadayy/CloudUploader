@@ -1208,9 +1208,14 @@ msgstr "Impossible de lire le lien YouTube"
 msgid "Upload a file"
 msgstr "Téléverser un fichier"
 
-msgid "Paste a file path, a folder path, or a YouTube link, or browse for a file:"
-msgstr "Collez le chemin d'un fichier, d'un dossier ou un lien YouTube, ou "
-"parcourez vos fichiers :"
+msgid "Paste a file, a folder, or a YouTube link, or browse for one:"
+msgstr "Collez un fichier, un dossier ou un lien YouTube, ou parcourez pour en choisir un :"
+
+msgid "Compress and upload?"
+msgstr "Compresser et téléverser ?"
+
+msgid "This is a folder, so it has to be compressed before uploading."
+msgstr "Ceci est un dossier, il faut donc le compresser avant de le téléverser."
 
 msgid "&Browse..."
 msgstr "&Parcourir..."
