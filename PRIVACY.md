@@ -1,0 +1,25 @@
+# CloudUploader Privacy Policy
+
+CloudUploader is an NVDA screen reader add-on made by Diana Ramírez Lugo. It lets you upload a file from your computer to a file hosting service and get a shareable link.
+
+## Dropbox
+
+If you choose Dropbox as the upload host:
+
+- You sign in to your own Dropbox account and authorize CloudUploader yourself. CloudUploader never sees your Dropbox password.
+- Files you upload go to your own Dropbox, inside the app folder "Apps/CloudUploader NVDA". CloudUploader cannot see or access anything else in your Dropbox.
+- CloudUploader creates a shareable link for the file you uploaded, because that is what you asked it to do. Anyone with that link can download that file.
+- Your Dropbox sign-in token is stored only on your own computer, in NVDA's configuration. It is never sent to the developer or to anyone else.
+- You can disconnect Dropbox at any time in the add-on settings, and you can also remove CloudUploader's access from your Dropbox account settings.
+
+## Other hosts
+
+The other upload hosts are anonymous file hosting services. When you upload to one of them, your file is sent to that service under its own terms and privacy policy. CloudUploader does not add tracking, accounts, or analytics of its own.
+
+## Data collection
+
+CloudUploader does not collect, store, or sell any personal data. There is no server run by the developer, no analytics, and no advertising. The only data that leaves your computer is the file you chose to upload, sent to the host you chose.
+
+## Contact
+
+Questions: open an issue at https://github.com/Nadayy/CloudUploader/issues
