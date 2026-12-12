@@ -1,6 +1,6 @@
 # CloudUploader Privacy Policy
 
-CloudUploader is an NVDA screen reader add-on made by Diana Ramírez Lugo. It lets you upload a file from your computer to a file hosting service and get a shareable link.
+CloudUploader is an NVDA screen reader add-on made by Nadayy. It lets you upload a file from your computer to a file hosting service and get a shareable link.
 
 ## Dropbox
 
