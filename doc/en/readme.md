@@ -1,15 +1,15 @@
 # Cloud Uploader
 
-Upload any file to the cloud and share a download link, entirely from the keyboard. No account or API key needed.
+Upload any file to the cloud and share its download link, all from your keyboard. The anonymous servers ask for no account and no API key. And if you prefer a permanent link, you can use your own Dropbox account.
 
 ## Usage
 
 Everything starts from one shortcut: **NVDA+alt+o**. It opens a menu with:
 
-- **&Upload a file** — paste a file path, a folder path, or a YouTube link in the box, or press Browse to pick a file; you can also press Ctrl+V in the box to paste a file you copied in Explorer — nothing is ever filled in automatically; a pasted YouTube link downloads just its audio straight away, then pick an upload host and expiry.
-- **&Record** — record a new clip (microphone, computer audio, or both), then pick an upload host and expiry.
-- **&Background recording** — starts a headless recording with no window (uses your default source and devices). Press NVDA+alt+o again (no need to open the menu) to stop it and open the usual record dialog to preview, edit, and upload.
-- **&History** — browse your upload history. Enter opens Copy/Open/Delete options; Control+C copies the link directly; Delete removes an entry. Expired links drop off the list automatically.
+- **Upload a file** — paste a file path, a folder path, or a YouTube link in the box, or press Browse to pick a file; you can also press Ctrl+V in the box to paste a file you copied in Explorer — nothing is ever filled in automatically; a pasted YouTube link downloads just its audio straight away, then pick an upload host and expiry.
+- **Record** — record a new clip (microphone, computer audio, or both), then pick an upload host and expiry.
+- **Background recording** — starts a headless recording with no window (uses your default source and devices). Press NVDA+alt+o again (no need to open the menu) to stop it and open the usual record dialog to preview, edit, and upload.
+- **History** — browse your upload history. Enter opens options: Copy link, Open in browser, Remove link from history; Control+C copies the link directly; the Delete key also removes a link from your history only, not from any server, the file stays where it is. Only Dropbox uploads can be deleted from the server: for those, the options also have "Delete from Dropbox", which deletes the file from your Dropbox and its link stops working. The other hosts do not let Cloud Uploader delete your file, so it stays on their server until it expires or they remove it. Expired links drop off the list automatically.
 
 Each menu item's underlined letter (U, R, B, H) can be pressed directly once the menu is open, the same as any other Windows menu. Escape closes the menu without doing anything.
 
@@ -19,7 +19,7 @@ Each of "Record," "Background recording," and "History" can be hidden from the N
 
 ### YouTube links
 
-When you choose "Upload a file", a box opens. Paste a file path, a folder path, or a YouTube link in it, or press Browse to pick a file. If you copied a file in Explorer, press Ctrl+V in the box to paste its path — nothing is ever filled in automatically. A pasted YouTube link downloads just the audio straight away, without ever going through the file picker, and then uploads it like any other file. The file picker itself is only for browsing for a file. If you do paste a YouTube link in the file picker's file name field instead and the picker downloads the web page, Cloud Uploader reads the link from your clipboard (you copied it to paste it) and downloads the audio from there. By default it converts the audio to MP3 with ffmpeg first; you can turn that off in Settings ("Convert YouTube audio to MP3"), and then the audio is uploaded exactly as downloaded, usually Opus in a .webm file, and no ffmpeg is needed for it at all. Downloaded files are saved in Music/CloudUploader/downloads, separate from your microphone recordings. The first time you do this, it asks before downloading yt-dlp, a small free tool that does the actual downloading, from GitHub; yt-dlp is kept separate from the add-on so it can update itself whenever YouTube changes break it. You can also check for yt-dlp updates yourself from Settings. Downloading from YouTube goes against YouTube's terms of service, and some videos (for example age-restricted ones) cannot be downloaded at all. On Windows 7, the add-on uses a Windows 7 build of yt-dlp from an unofficial fork, kept current for older Windows, and QuickJS, a small extra tool that it downloads from GitHub and sets up the first time you paste a YouTube link; together they handle today's YouTube. If that build cannot be downloaded, it falls back to yt-dlp 2024.09.27, the newest official version that still runs on Windows 7, which is old and may fail on videos the newest yt-dlp handles.
+When you choose "Upload a file", a box opens. Paste a file path, a folder path, or a YouTube link in it, or press Browse to pick a file. If you copied a file in Explorer, press Ctrl+V in the box to paste its path — nothing is ever filled in automatically. A pasted YouTube link downloads just the audio straight away, without ever going through the file picker, and then uploads it like any other file. The file picker itself is only for browsing for a file. By default it converts the audio to MP3 with ffmpeg first; you can turn that off in Settings ("Convert YouTube audio to MP3"), and then the audio is uploaded exactly as downloaded, usually Opus in a .webm file, and no ffmpeg is needed for it at all. Downloaded files are saved in Music/CloudUploader/downloads, separate from your microphone recordings. The first time you do this, it asks before downloading yt-dlp, a small free tool that does the actual downloading, from GitHub; yt-dlp is kept separate from the add-on so it can update itself whenever YouTube changes break it. You can also check for yt-dlp updates yourself from Settings. Downloading from YouTube goes against YouTube's terms of service, and some videos (for example age-restricted ones) cannot be downloaded at all. On Windows 7, the add-on uses a Windows 7 build of yt-dlp from an unofficial fork, kept current for older Windows, and QuickJS, a small extra tool that it downloads from GitHub and sets up the first time you paste a YouTube link; together they handle today's YouTube. If that build cannot be downloaded, it falls back to yt-dlp 2024.09.27, the newest official version that still runs on Windows 7, which is old and may fail on videos the newest yt-dlp handles.
 
 ### ffmpeg
 
@@ -31,7 +31,7 @@ The record dialog lets you capture the microphone, computer audio, or both toget
 
 ## Upload hosts
 
-Files are uploaded anonymously to whichever host you pick:
+Files are uploaded to whichever host you pick. Every host except Dropbox is anonymous; Dropbox uploads go to your own account:
 
 | Host | Link type | Retention |
 |---|---|---|
@@ -44,6 +44,7 @@ Files are uploaded anonymously to whichever host you pick:
 | x0.at | Direct download | 3–100 days, depending on file size |
 | temp.sh | Download page (not a direct link) | 3 days |
 | tmpfile.link | Direct download | 7 days |
+| Dropbox (your own account) | Direct download | Permanent, until you delete it |
 
 ## Terms of service and acceptable use
 
@@ -56,6 +57,7 @@ Files are uploaded anonymously to whichever host you pick:
 - **Buzzheavier**: no fixed file size limit, and it keeps your original file name. Free files start at 15 days and each download adds 3 days (up to 45). The link Cloud Uploader gives you opens a download page, which has the direct link on it. **x0.at**: 1 GiB max file size, direct link, keeps your file name (cleaned up), and keeps files 3 to 100 days depending on their size. Both are free, independently-operated services with their own rules against abuse; violations can get files removed and **your IP blocked**. There is no way to choose how long a file is kept on either of them.
 - **temp.sh**: 4 GB max file size; files expire after 3 days. The link Cloud Uploader gives you opens a download page, not a direct link. temp.sh publishes no terms of service and states no content rules.
 - **tmpfile.link**: 100 MB max file size; anonymous uploads are deleted after 7 days. No illegal content, no copyrighted material you don't have the right to share, no malware, no personal information of others without their consent, no CSAM or exploitative content, and no content intended to harass, threaten, or harm others. Full terms: https://tmpfile.link/terms
+- **Dropbox**: the one host that uses your own account. The first time you pick it, your browser opens so you can sign in to Dropbox and allow access; after that, uploads go straight to the Apps/CloudUploader NVDA folder in your Dropbox and you get a permanent direct download link. Cloud Uploader can only see that one app folder, nothing else in your Dropbox. Files count against your Dropbox storage, and anyone with the link can download the file, so delete it from Dropbox when you no longer want it shared; you can do that from inside the add-on, in History or right after uploading, with "Delete from Dropbox". That only works for Dropbox: the other hosts do not let Cloud Uploader delete your file, so it stays on their server until it expires or they remove it. You can disconnect Dropbox any time in Settings. Dropbox is completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work; the other hosts need no account. You don't need the Dropbox app installed or open on your computer. CloudUploader talks to Dropbox directly, and your files land in the Apps/CloudUploader NVDA folder in your account. A Dropbox upload is not anonymous: the file is stored in your own Dropbox account. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.
 
 **In short:** stick to reasonable, legal content and reasonable file sizes, and don't rely on any of these hosts for anything sensitive, permanent, or high-volume. If a host blocks your IP for a terms violation, that block is enforced by the host itself — this add-on has no way to appeal it or work around it for you.
 
@@ -63,7 +65,7 @@ A short summary of this notice is shown, in a dialog, the first time NVDA starts
 
 ## Settings
 
-Available under NVDA+control+g → Cloud Uploader: a default host, auto-copy on upload, history size, YouTube downloads (the yt-dlp version, checked when needed, with a button to check for updates; a checkbox to convert YouTube audio to MP3; a checkbox to keep the downloaded YouTube audio after uploading (on by default — turn it off and the file is deleted once the upload succeeds, or if you cancel or close the flow before uploading); on Windows 7 also the QuickJS version, checked when needed, with a button to set it up), recording options (format, quality, device, channels, auto-start recording, ffmpeg path, with a button to download ffmpeg), which items show up in the NVDA+alt+o menu, and a "View debug log" button showing Cloud Uploader's own recent log lines - useful for troubleshooting or reporting a bug, without digging through NVDA's full log.
+Available under NVDA+control+g → Cloud Uploader: a default host, auto-copy on upload, history size, YouTube downloads (the yt-dlp version, checked when needed, with a button to check for updates; a checkbox to convert YouTube audio to MP3; a checkbox to keep the downloaded YouTube audio after uploading (on by default — turn it off and the file is deleted once the upload succeeds, or if you cancel or close the flow before uploading); on Windows 7 also the QuickJS version, checked when needed, with a button to set it up), recording options (format, quality, device, channels, auto-start recording, ffmpeg path, with a button to download ffmpeg), which items show up in the NVDA+alt+o menu, a Dropbox connection status with a "Disconnect Dropbox" button, and a "View debug log" button showing Cloud Uploader's own recent log lines - useful for troubleshooting or reporting a bug, without digging through NVDA's full log.
 
 ## Notes
 

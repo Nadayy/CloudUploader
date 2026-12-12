@@ -222,8 +222,8 @@ msgstr "&Copiar enlace"
 msgid "&Open in browser"
 msgstr "&Abrir en el navegador"
 
-msgid "&Delete"
-msgstr "&Eliminar"
+msgid "&Remove link from history"
+msgstr "&Quitar enlace del historial"
 
 msgid "Clos&e"
 msgstr "Cerra&r"
@@ -695,12 +695,12 @@ msgid "Cloud Uploader recording failed: {error}"
 msgstr "La grabación de Cloud Uploader falló: {error}"
 
 msgid ""
-"Show previously uploaded files so you can copy, open, or delete their links."
+"Show previously uploaded files so you can copy or open their links, remove links from history, or delete Dropbox files from Dropbox."
 " Unassigned by default; also available from the NVDA+alt+o menu."
 msgstr ""
-"Muestra los archivos subidos anteriormente para que puedas copiar, abrir o "
-"eliminar sus enlaces. Sin tecla asignada de forma predeterminada; también "
-"disponible en el menú de NVDA+alt+o."
+"Muestra los archivos subidos anteriormente para copiar o abrir sus enlaces, "
+"quitar enlaces del historial o eliminar archivos de Dropbox. Sin tecla "
+"asignada de forma predeterminada; también disponible en el menú de NVDA+alt+o."
 
 msgid ""
 "Record a new voice clip and upload it. Unassigned by default; also available"
@@ -1089,7 +1089,7 @@ msgstr "Versión de ffmpeg: {version}"
 msgid "ffmpeg is not installed yet. It is needed to encode voice recordings to MP3 or FLAC and to convert YouTube audio to MP3."
 msgstr "ffmpeg aún no está instalado. Se necesita para codificar grabaciones de voz a MP3 o FLAC y para convertir audio de YouTube a MP3."
 
-msgid "&Download ffmpeg"
+msgid "Download &ffmpeg"
 msgstr "Descargar &ffmpeg"
 
 msgid "The ffmpeg download did not contain ffmpeg.exe."
@@ -1149,7 +1149,7 @@ msgstr "Versión de QuickJS: {version}"
 msgid "QuickJS is not installed yet. It is needed for YouTube downloads on Windows 7."
 msgstr "QuickJS aún no está instalado. Es necesario para las descargas de YouTube en Windows 7."
 
-msgid "&Download QuickJS"
+msgid "Download &QuickJS"
 msgstr "Descargar &QuickJS"
 
 msgid "Cloud Uploader needs yt-dlp, a small free tool, to download audio from YouTube. Download the Windows 7 build (an unofficial build made for Windows 7) from GitHub now? It will be stored in Cloud Uploader's data folder and updated automatically when YouTube changes break it."
@@ -1242,3 +1242,158 @@ msgstr "No se pudo convertir el audio descargado a MP3: {error}"
 
 msgid "YouTube conversion failed"
 msgstr "Falló la conversión de YouTube"
+
+msgid "Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh, and tmpfile.link), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n\nDropbox is different, and completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work. The hosts above need no account. Only link your Dropbox if you want to use that feature. A Dropbox upload is not anonymous: if you pick Dropbox, the file goes to your own Dropbox account, in the Cloud Uploader app folder, and you get a shareable link. You authorize this yourself in your browser the first time, the sign-in token is stored on your computer, and anyone with the link can download the file until you delete it from your Dropbox. Files there count against your own Dropbox storage. You can disconnect Dropbox any time in Settings. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.\n\nIn short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n\nFull details for each host, including exact size limits and banned content, are in this add-on's help."
+msgstr "Cloud Uploader envía archivos a servidores gratuitos de terceros, operados de forma independiente (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh y tmpfile.link), no a un servicio operado por este complemento. Cada servidor tiene sus propios límites de tamaño de archivo, reglas de contenido y tiempo de retención, y violar las reglas de un servidor puede hacer que tus subidas se eliminen y que tu dirección IP sea bloqueada en ese servidor.\n\nDropbox es diferente, y completamente opcional: no necesitas una cuenta de Dropbox, ni vincular nada, para que Cloud Uploader funcione. Los servidores anteriores no necesitan cuenta. Vincula tu Dropbox solo si quieres usar esa función. Una subida a Dropbox no es anónima: si eliges Dropbox, el archivo va a tu propia cuenta de Dropbox, a la carpeta de la aplicación de Cloud Uploader, y recibes un enlace para compartir. Tú autorizas esto en tu navegador la primera vez, el token de inicio de sesión se guarda en tu computadora, y cualquiera que tenga el enlace puede descargar el archivo hasta que lo elimines de tu Dropbox. Los archivos ahí ocupan espacio de tu propio Dropbox. Puedes desconectar Dropbox cuando quieras en Configuración. Los lugares de Dropbox pueden ser limitados: no necesariamente, pero en algún momento las cuentas nuevas podrían no poder vincularse hasta que haya más lugares disponibles. Los demás servidores no se ven afectados por esto.\n\nEn resumen: sube solo contenido que tengas derecho a compartir, que sea legal y de un tamaño razonable. No dependas de ninguno de estos servidores para nada sensible, permanente o de gran volumen.\n\nLos detalles completos de cada servidor, incluidos los límites exactos de tamaño y el contenido prohibido, están en la ayuda de este complemento."
+
+
+msgid "Dropbox: not connected. You will be asked to sign in the first time you upload to Dropbox."
+msgstr "Dropbox: no conectado. Se te pedirá iniciar sesión la primera vez que subas a Dropbox."
+
+
+msgid "Dropbox - uploads to your own Dropbox account, permanent direct download link, keeps your file name"
+msgstr "Dropbox - sube a tu propia cuenta de Dropbox, enlace de descarga directa permanente, conserva el nombre de tu archivo"
+
+
+msgid "Permanent, kept in your Dropbox until you delete it"
+msgstr "Permanente, se guarda en tu Dropbox hasta que lo elimines"
+
+
+msgid "Dropbox: connected. Uploads go to the Apps/CloudUploader NVDA folder in your Dropbox."
+msgstr "Dropbox: conectado. Las subidas van a la carpeta Apps/CloudUploader NVDA de tu Dropbox."
+
+
+msgid "Dropbox connected. Uploading your file..."
+msgstr "Dropbox conectado. Subiendo tu archivo..."
+
+
+msgid "Your Dropbox is full, so the file could not be uploaded. Free up some space in Dropbox and try again."
+msgstr "Tu Dropbox está lleno, así que el archivo no se pudo subir. Libera espacio en Dropbox e inténtalo de nuevo."
+
+
+msgid "Dropbox rejected the sign-in. Disconnect Dropbox in Cloud Uploader settings, then upload again to sign in again."
+msgstr "Dropbox rechazó el inicio de sesión. Desconecta Dropbox en la configuración de Cloud Uploader y sube de nuevo para iniciar sesión otra vez."
+
+
+msgid "Dropbox sign-in opened in your browser. Sign in and allow access, then return to NVDA. The upload will continue by itself."
+msgstr "El inicio de sesión de Dropbox se abrió en tu navegador. Inicia sesión y permite el acceso, luego vuelve a NVDA. La subida continuará sola."
+
+
+msgid "Dropbox disconnected. Cloud Uploader will ask you to sign in again next time you upload to Dropbox."
+msgstr "Dropbox desconectado. Cloud Uploader te pedirá iniciar sesión de nuevo la próxima vez que subas a Dropbox."
+
+
+msgid "Disconnect Dropbox"
+msgstr "Desconectar Dropbox"
+
+
+msgid "Dropbox is not connected."
+msgstr "Dropbox no está conectado."
+
+
+msgid "Dropbox returned an error: {error}"
+msgstr "Dropbox devolvió un error: {error}"
+
+
+msgid "Dropbox sign-in timed out. Nothing was uploaded. Try again when you are ready to sign in."
+msgstr "El inicio de sesión de Dropbox tardó demasiado. No se subió nada. Inténtalo de nuevo cuando estés listo para iniciar sesión."
+
+
+msgid "Dropbox connected"
+msgstr "Dropbox conectado"
+
+
+msgid "Dropbox is connected. You can close this tab and return to NVDA. Your upload is continuing."
+msgstr "Dropbox está conectado. Puedes cerrar esta pestaña y volver a NVDA. Tu subida continúa."
+
+
+msgid "Your Dropbox sign-in is no longer valid, so you need to sign in again."
+msgstr "Tu inicio de sesión de Dropbox ya no es válido, así que necesitas iniciar sesión de nuevo."
+
+
+msgid "Waiting for Dropbox sign-in"
+msgstr "Esperando el inicio de sesión de Dropbox"
+
+
+msgid "This page is waiting for the Dropbox sign-in to finish."
+msgstr "Esta página está esperando a que termine el inicio de sesión de Dropbox."
+
+
+msgid "Dropbox sign-in failed"
+msgstr "Falló el inicio de sesión de Dropbox"
+
+
+msgid "The Dropbox sign-in could not be verified. You can close this tab and try the upload again."
+msgstr "No se pudo verificar el inicio de sesión de Dropbox. Puedes cerrar esta pestaña e intentar la subida de nuevo."
+
+
+msgid "The Dropbox sign-in could not be verified. Nothing was uploaded. Please try again."
+msgstr "No se pudo verificar el inicio de sesión de Dropbox. No se subió nada. Inténtalo de nuevo."
+
+
+msgid "Dropbox sign-in cancelled"
+msgstr "Inicio de sesión de Dropbox cancelado"
+
+
+msgid "Dropbox access was not allowed, so nothing was uploaded. You can close this tab and return to NVDA."
+msgstr "No se permitió el acceso a Dropbox, así que no se subió nada. Puedes cerrar esta pestaña y volver a NVDA."
+
+
+msgid "Dropbox sign-in was cancelled or denied, so nothing was uploaded."
+msgstr "El inicio de sesión de Dropbox fue cancelado o denegado, así que no se subió nada."
+
+
+msgid "Dropbox sign-in failed: {error}"
+msgstr "Falló el inicio de sesión de Dropbox: {error}"
+
+
+msgid "Could not zip"
+msgstr "No se pudo comprimir"
+
+
+msgid "Could not start the Dropbox sign-in because local port {port} is already in use. Close whatever is using it and try again."
+msgstr "No se pudo iniciar el inicio de sesión de Dropbox porque el puerto local {port} ya está en uso. Cierra lo que lo esté usando e inténtalo de nuevo."
+
+
+msgid "Could not zip the folder: {error}"
+msgstr "No se pudo comprimir la carpeta: {error}"
+
+
+msgid "Delete from &Dropbox"
+msgstr "Eliminar de &Dropbox"
+
+
+msgid "Delete from Dropbox"
+msgstr "Eliminar de Dropbox"
+
+
+msgid "Deleting {fileName} from Dropbox..."
+msgstr "Eliminando {fileName} de Dropbox..."
+
+
+msgid "Deleted {fileName} from Dropbox"
+msgstr "{fileName} eliminado de Dropbox"
+
+
+msgid "Delete {fileName} from your Dropbox? The link will stop working. This cannot be undone from Cloud Uploader."
+msgstr "¿Eliminar {fileName} de tu Dropbox? El enlace dejará de funcionar. Esto no se puede deshacer desde Cloud Uploader."
+
+
+msgid "Cloud Uploader does not know where this file is in your Dropbox, because it was uploaded before deleting from the add-on existed. Delete it in Dropbox itself, in the Apps/CloudUploader NVDA folder."
+msgstr "Cloud Uploader no sabe dónde está este archivo en tu Dropbox, porque se subió antes de que existiera la opción de eliminar desde el complemento. Elimínalo en el propio Dropbox, en la carpeta Apps/CloudUploader NVDA."
+
+
+msgid "Could not delete the file from Dropbox: {error}"
+msgstr "No se pudo eliminar el archivo de Dropbox: {error}"
+
+
+msgid "Dropbox is not connected, so Cloud Uploader cannot delete this file. Connect Dropbox by uploading to it once, or delete the file in Dropbox itself."
+msgstr "Dropbox no está conectado, así que Cloud Uploader no puede eliminar este archivo. Conecta Dropbox subiendo un archivo una vez, o elimina el archivo en el propio Dropbox."
+
+
+msgid "Enter for options, control+C to copy, delete key to remove a link from history only, not from any server. Only Dropbox uploads can be deleted from the server, from the options. Most recent first."
+msgstr "Enter para opciones, Control+C para copiar, tecla Suprimir para quitar un enlace solo del historial, no de ningún servidor. Solo las subidas a Dropbox se pueden eliminar del servidor, desde las opciones. Lo más reciente primero."
+
+
+msgid "Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh, and tmpfile.link), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n\nDropbox is different, and completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work. The hosts above need no account. Only link your Dropbox if you want to use that feature. A Dropbox upload is not anonymous: if you pick Dropbox, the file goes to your own Dropbox account, in the Cloud Uploader app folder, and you get a shareable link. You authorize this yourself in your browser the first time, the sign-in token is stored on your computer, and anyone with the link can download the file until you delete it from your Dropbox. Files there count against your own Dropbox storage. You can disconnect Dropbox any time in Settings. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.\n\nDeleting from the server only works for Dropbox: in History, or right after uploading, you can delete a Dropbox file from your Dropbox, and its link stops working. The other hosts do not let Cloud Uploader delete your file, so it stays on their server until it expires or they remove it. Removing an entry from History only removes it from your history, not from any server.\n\nIn short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n\nFull details for each host, including exact size limits and banned content, are in this add-on's help."
+msgstr "Cloud Uploader envía archivos a servidores gratuitos de terceros, operados de forma independiente (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh y tmpfile.link), no a un servicio operado por este complemento. Cada servidor tiene sus propios límites de tamaño, reglas de contenido y tiempo de conservación, y violar las reglas de un servidor puede hacer que tus subidas se eliminen y tu dirección IP sea bloqueada en ese servidor.\n\nDropbox es diferente, y completamente opcional: no necesitas una cuenta de Dropbox ni vincular nada para que Cloud Uploader funcione. Los servidores de arriba no necesitan cuenta. Vincula tu Dropbox solo si quieres usar esa función. Una subida a Dropbox no es anónima: si eliges Dropbox, el archivo va a tu propia cuenta de Dropbox, en la carpeta de la aplicación de Cloud Uploader, y recibes un enlace para compartir. Tú autorizas esto en tu navegador la primera vez, el token de inicio de sesión se guarda en tu computadora, y cualquiera que tenga el enlace puede descargar el archivo hasta que lo elimines de tu Dropbox. Los archivos ahí ocupan espacio de tu propio Dropbox. Puedes desconectar Dropbox cuando quieras en Ajustes. Los lugares de Dropbox pueden ser limitados: no necesariamente, pero en algún momento las cuentas nuevas podrían no poder vincularse hasta que haya más lugares disponibles. Los demás servidores no se ven afectados por esto.\n\nEliminar del servidor solo funciona con Dropbox: en el Historial, o justo después de subir, puedes eliminar un archivo de Dropbox de tu Dropbox, y su enlace deja de funcionar. Los demás servidores no dejan que Cloud Uploader elimine tu archivo, así que se queda en su servidor hasta que venza o ellos lo eliminen. Quitar una entrada del Historial solo la quita de tu historial, no de ningún servidor.\n\nEn resumen: sube solo contenido que tengas derecho a compartir, que sea legal y de tamaño razonable. No dependas de ninguno de estos servidores para nada sensible, permanente o de gran volumen.\n\nLos detalles completos de cada servidor, incluidos los límites exactos de tamaño y el contenido prohibido, están en la ayuda de este complemento."

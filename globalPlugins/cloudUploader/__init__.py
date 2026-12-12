@@ -23,7 +23,9 @@ import shutil
 import subprocess
 import tempfile
 import array
+import base64
 import cmath
+import hashlib
 import logging
 import collections
 
@@ -98,7 +100,7 @@ HISTORY_MAX_ENTRIES_DEFAULT = 50
 # Bump this only when the wording of TERMS_TEXT below meaningfully changes.
 # Everyone who already agreed will then see the notice again; a new add-on
 # version alone (new features, bug fixes) will NOT re-trigger it.
-TERMS_VERSION = "4"
+TERMS_VERSION = "7"
 
 TERMS_TEXT = _(
 	"Cloud Uploader sends files to free, independently-operated third-party "
@@ -107,6 +109,26 @@ TERMS_TEXT = _(
 	"service run by this add-on. Each host has its own file size limits, "
 	"content rules, and retention time, and violating a host's rules can get "
 	"your uploads deleted and your IP address blocked from that host.\n\n"
+	"Dropbox is different, and completely optional: you do not need a "
+	"Dropbox account, and you do not need to link anything, for Cloud "
+	"Uploader to work. The hosts above need no account. Only link your "
+	"Dropbox if you want to use that feature. A Dropbox upload is not "
+	"anonymous: if you pick Dropbox, the file goes to your own Dropbox "
+	"account, in the Cloud Uploader app folder, and you get a shareable "
+	"link. You authorize this yourself in your browser the first time, "
+	"the sign-in token is stored on your computer, and anyone with the "
+	"link can download the file until you delete it from your Dropbox. "
+	"Files there count against your own Dropbox storage. You can "
+	"disconnect Dropbox any time in Settings. Dropbox places may be "
+	"limited: not necessarily, but at some point new accounts might not "
+	"be able to link until more places are available. The other hosts "
+	"are not affected by this.\n\n"
+	"Deleting from the server only works for Dropbox: in History, or "
+	"right after uploading, you can delete a Dropbox file from your "
+	"Dropbox, and its link stops working. The other hosts do not let "
+	"Cloud Uploader delete your file, so it stays on their server "
+	"until it expires or they remove it. Removing an entry from "
+	"History only removes it from your history, not from any server.\n\n"
 	"In short: only upload content you have the right to share, that is "
 	"legal, and that is reasonably sized. Do not rely on any of these hosts "
 	"for anything sensitive, permanent, or high-volume.\n\n"
@@ -139,6 +161,7 @@ confspec = {
 	"systemGainDb": "float(default=0.0, min=-20.0, max=20.0)",
 	"excludeNVDAAudio": "boolean(default=false)",
 	"termsAcceptedVersion": "string(default='')",
+	"dropboxRefreshToken": "string(default='')",
 }
 config.conf.spec["cloudUploader"] = confspec
 
@@ -212,6 +235,11 @@ TEMPSH_EXPIRY_OPTIONS = [
 
 TMPFILELINK_EXPIRY_OPTIONS = [
 	(_("Default retention (kept 7 days)"), None, 7 * 24 * 3600),
+]
+
+# (spoken label, expiry code (unused - Dropbox files stay until the user deletes them), seconds)
+DROPBOX_EXPIRY_OPTIONS = [
+	(_("Permanent, kept in your Dropbox until you delete it"), None, 3650 * 24 * 3600),
 ]
 
 
@@ -4252,6 +4280,553 @@ def _uploadToTmpfileLink(filePath, expiryCode, progressCallback, cancelEvent):
 	return link
 
 
+# --- Dropbox ---
+# Unlike every other host, Dropbox uploads go to the user's own account,
+# so the first upload opens the browser for OAuth sign-in. The app key
+# below is a public identifier, not a secret: PKCE is used instead of an
+# app secret, and only a refresh token is stored, in the add-on config.
+DROPBOX_APP_KEY = "2zyt8higbm50qol"
+DROPBOX_REDIRECT_URI = "http://localhost:8765/"
+DROPBOX_REDIRECT_PORT = 8765
+DROPBOX_SINGLE_UPLOAD_LIMIT = 140 * 1024 * 1024
+DROPBOX_CHUNK_SIZE = 8 * 1024 * 1024
+DROPBOX_AUTH_TIMEOUT_SECONDS = 300
+
+
+class _DropboxTokenError(Exception):
+	"""A Dropbox OAuth token request was rejected. error holds the OAuth
+	error code (e.g. invalid_grant) so callers can tell a revoked refresh
+	token apart from other failures. Never contains token values."""
+
+	def __init__(self, error, description=""):
+		super().__init__(description or error)
+		self.error = error
+		self.description = description
+
+
+class _BytesStream(object):
+	"""Streams an in-memory body through _performUpload, for the small
+	JSON/form requests Dropbox needs around the actual file upload."""
+
+	def __init__(self, data):
+		self._data = data
+		self.totalSize = len(data)
+		self._sent = 0
+
+	def read(self, size=65536):
+		chunk = self._data[self._sent:self._sent + size]
+		self._sent += len(chunk)
+		return chunk
+
+	def close(self):
+		pass
+
+
+class _FileChunkStream(object):
+	"""Streams one slice of a file (one Dropbox upload-session chunk),
+	reporting progress against the whole file."""
+
+	def __init__(self, filePath, offset, length, progressCallback, cancelEvent):
+		self._file = open(filePath, "rb")
+		self._file.seek(offset)
+		self._remaining = length
+		self.totalSize = length
+		self._fileSize = os.path.getsize(filePath)
+		self._sentBefore = offset
+		self._sent = 0
+		self._progressCallback = progressCallback
+		self._cancelEvent = cancelEvent
+		self._lastPercent = -1
+
+	def read(self, size=65536):
+		if self._cancelEvent.is_set():
+			raise UploadCancelledError()
+		if self._remaining <= 0:
+			return b""
+		data = self._file.read(min(size, self._remaining))
+		if data:
+			self._remaining -= len(data)
+			self._sent += len(data)
+			if self._progressCallback and self._fileSize:
+				percent = min(100, int((self._sentBefore + self._sent) * 100 / self._fileSize))
+				if percent != self._lastPercent:
+					self._lastPercent = percent
+					self._progressCallback(percent)
+		return data
+
+	def close(self):
+		try:
+			self._file.close()
+		except Exception:
+			pass
+
+
+def _dropboxRequest(hostName, path, headers, stream, cancelEvent):
+	"""One Dropbox API request through the shared cancellable upload
+	machinery. Returns (status, text)."""
+	conn = None
+	try:
+		conn = _CancellableHTTPSConnection(hostName, cancelEvent)
+		allHeaders = {
+			"Content-Length": str(stream.totalSize),
+			"User-Agent": "NVDA-CloudUploader/4.27.0",
+		}
+		allHeaders.update(headers)
+		return _performUpload(conn, "POST", path, allHeaders, stream, cancelEvent)
+	finally:
+		stream.close()
+		if conn is not None:
+			try:
+				conn.close()
+			except Exception:
+				pass
+
+
+def _dropboxParseJson(text):
+	try:
+		data = json.loads(text)
+	except Exception:
+		return None
+	return data if isinstance(data, dict) else None
+
+
+def _dropboxErrorTag(text):
+	data = _dropboxParseJson(text)
+	if data:
+		error = data.get("error")
+		if isinstance(error, dict):
+			return error.get(".tag") or ""
+	return ""
+
+
+def _dropboxApiError(status, text):
+	"""Turns a Dropbox API error response into a friendly exception,
+	without ever including tokens or other secrets (Dropbox error bodies
+	do not contain them)."""
+	data = _dropboxParseJson(text)
+	summary = ""
+	if data:
+		summary = data.get("error_summary") or ""
+	tag = _dropboxErrorTag(text)
+	if tag == "insufficient_space" or summary.startswith("insufficient_space"):
+		return Exception(_("Your Dropbox is full, so the file could not be uploaded. Free up some space in Dropbox and try again."))
+	if status == 401 or tag == "invalid_access_token":
+		return Exception(_("Dropbox rejected the sign-in. Disconnect Dropbox in Cloud Uploader settings, then upload again to sign in again."))
+	if summary:
+		return Exception(_("Dropbox returned an error: {error}").format(error=summary))
+	return _serverError(status, text)
+
+
+def _dropboxTokenRequest(params, cancelEvent):
+	"""POSTs to the Dropbox OAuth token endpoint. Returns the parsed
+	response dict, or raises _DropboxTokenError."""
+	body = urllib.parse.urlencode(params).encode("utf-8")
+	status, text = _dropboxRequest(
+		"api.dropboxapi.com",
+		"/oauth2/token",
+		{"Content-Type": "application/x-www-form-urlencoded"},
+		_BytesStream(body),
+		cancelEvent,
+	)
+	data = _dropboxParseJson(text)
+	if status != 200 or not data or not data.get("access_token"):
+		error = ""
+		description = ""
+		if data:
+			error = data.get("error") or ""
+			description = data.get("error_description") or ""
+		raise _DropboxTokenError(error or ("http_%s" % status), description)
+	return data
+
+
+def _getDropboxRefreshToken():
+	try:
+		return config.conf["cloudUploader"]["dropboxRefreshToken"] or ""
+	except Exception:
+		return ""
+
+
+def _storeDropboxRefreshToken(token):
+	try:
+		config.conf["cloudUploader"]["dropboxRefreshToken"] = token
+		config.conf.save()
+	except Exception as e:
+		log.error("Cloud Uploader: could not save Dropbox sign-in: %s" % e)
+
+
+def _dropboxStatusText():
+	if _getDropboxRefreshToken():
+		return _("Dropbox: connected. Uploads go to the Apps/CloudUploader NVDA folder in your Dropbox.")
+	return _("Dropbox: not connected. You will be asked to sign in the first time you upload to Dropbox.")
+
+
+def _dropboxBase64Url(data):
+	return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
+def _dropboxAuthorize(cancelEvent):
+	"""Runs the one-time Dropbox OAuth sign-in: opens the browser and
+	catches the redirect on a tiny one-shot localhost listener. Runs on
+	the upload thread, never the UI thread. Returns the token response
+	dict from Dropbox."""
+	codeVerifier = _dropboxBase64Url(os.urandom(64))
+	codeChallenge = _dropboxBase64Url(hashlib.sha256(codeVerifier.encode("ascii")).digest())
+	state = _dropboxBase64Url(os.urandom(16))
+	authUrl = "https://www.dropbox.com/oauth2/authorize?" + urllib.parse.urlencode({
+		"client_id": DROPBOX_APP_KEY,
+		"response_type": "code",
+		"redirect_uri": DROPBOX_REDIRECT_URI,
+		"code_challenge": codeChallenge,
+		"code_challenge_method": "S256",
+		"token_access_type": "offline",
+		"state": state,
+	})
+	listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+	try:
+		listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+		try:
+			listener.bind(("127.0.0.1", DROPBOX_REDIRECT_PORT))
+		except OSError:
+			raise Exception(_("Could not start the Dropbox sign-in because local port {port} is already in use. Close whatever is using it and try again.").format(port=DROPBOX_REDIRECT_PORT))
+		listener.listen(1)
+		listener.settimeout(0.5)
+		wx.CallAfter(
+			ui.message,
+			_("Dropbox sign-in opened in your browser. Sign in and allow access, then return to NVDA. The upload will continue by itself."),
+		)
+		webbrowser.open(authUrl)
+		deadline = time.time() + DROPBOX_AUTH_TIMEOUT_SECONDS
+		code = None
+		while code is None:
+			if cancelEvent.is_set():
+				raise UploadCancelledError()
+			if time.time() > deadline:
+				raise Exception(_("Dropbox sign-in timed out. Nothing was uploaded. Try again when you are ready to sign in."))
+			try:
+				conn, _addr = listener.accept()
+			except socket.timeout:
+				continue
+			except OSError:
+				if cancelEvent.is_set():
+					raise UploadCancelledError()
+				continue
+			try:
+				conn.settimeout(5)
+				request = b""
+				while b"\r\n\r\n" not in request and len(request) < 16384:
+					chunk = conn.recv(4096)
+					if not chunk:
+						break
+					request += chunk
+				firstLine = request.split(b"\r\n", 1)[0].decode("utf-8", errors="replace")
+				parts = firstLine.split(" ")
+				target = parts[1] if len(parts) >= 2 else ""
+				parsed = urllib.parse.urlparse(target)
+				query = urllib.parse.parse_qs(parsed.query)
+				if "code" not in query and "error" not in query:
+					# Favicon or similar stray request; keep waiting.
+					_dropboxSendAuthPage(conn, _("Waiting for Dropbox sign-in"), _("This page is waiting for the Dropbox sign-in to finish."))
+					continue
+				if query.get("state", [""])[0] != state:
+					_dropboxSendAuthPage(conn, _("Dropbox sign-in failed"), _("The Dropbox sign-in could not be verified. You can close this tab and try the upload again."))
+					raise Exception(_("The Dropbox sign-in could not be verified. Nothing was uploaded. Please try again."))
+				if "error" in query:
+					_dropboxSendAuthPage(conn, _("Dropbox sign-in cancelled"), _("Dropbox access was not allowed, so nothing was uploaded. You can close this tab and return to NVDA."))
+					raise Exception(_("Dropbox sign-in was cancelled or denied, so nothing was uploaded."))
+				code = query["code"][0]
+				_dropboxSendAuthPage(conn, _("Dropbox connected"), _("Dropbox is connected. You can close this tab and return to NVDA. Your upload is continuing."))
+			finally:
+				try:
+					conn.close()
+				except Exception:
+					pass
+	finally:
+		try:
+			listener.close()
+		except Exception:
+			pass
+	try:
+		data = _dropboxTokenRequest({
+			"grant_type": "authorization_code",
+			"code": code,
+			"redirect_uri": DROPBOX_REDIRECT_URI,
+			"client_id": DROPBOX_APP_KEY,
+			"code_verifier": codeVerifier,
+		}, cancelEvent)
+	except _DropboxTokenError as e:
+		raise Exception(_("Dropbox sign-in failed: {error}").format(error=e.description or e.error))
+	refreshToken = data.get("refresh_token") or ""
+	if refreshToken:
+		_storeDropboxRefreshToken(refreshToken)
+	wx.CallAfter(ui.message, _("Dropbox connected. Uploading your file..."))
+	return data
+
+
+def _dropboxSendAuthPage(conn, title, message):
+	page = (
+		"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+		"<title>" + title + "</title></head><body><h1>" + title + "</h1>"
+		"<p>" + message + "</p></body></html>"
+	).encode("utf-8")
+	response = (
+		b"HTTP/1.1 200 OK\r\n"
+		b"Content-Type: text/html; charset=utf-8\r\n"
+		b"Content-Length: " + str(len(page)).encode("ascii") + b"\r\n"
+		b"Connection: close\r\n\r\n" + page
+	)
+	try:
+		conn.sendall(response)
+	except Exception:
+		pass
+
+
+def _dropboxGetAccessToken(cancelEvent, allowAuthorize=True):
+	"""Returns a short-lived Dropbox access token, signing in first if
+	needed. A revoked refresh token is cleared and sign-in runs again."""
+	refreshToken = _getDropboxRefreshToken()
+	if refreshToken:
+		try:
+			data = _dropboxTokenRequest({
+				"grant_type": "refresh_token",
+				"refresh_token": refreshToken,
+				"client_id": DROPBOX_APP_KEY,
+			}, cancelEvent)
+			return data["access_token"]
+		except _DropboxTokenError as e:
+			if e.error != "invalid_grant":
+				raise Exception(_("Dropbox sign-in failed: {error}").format(error=e.description or e.error))
+			# Access was revoked in Dropbox; forget it and sign in again.
+			_storeDropboxRefreshToken("")
+			wx.CallAfter(ui.message, _("Your Dropbox sign-in is no longer valid, so you need to sign in again."))
+	if not allowAuthorize:
+		raise Exception(_("Dropbox is not connected, so Cloud Uploader cannot delete this file. Connect Dropbox by uploading to it once, or delete the file in Dropbox itself."))
+	data = _dropboxAuthorize(cancelEvent)
+	return data["access_token"]
+
+
+def _dropboxContentUpload(accessToken, apiPath, arg, stream, cancelEvent):
+	headers = {
+		"Authorization": "Bearer " + accessToken,
+		# ensure_ascii escapes non-ASCII file names the way Dropbox
+		# requires for this header.
+		"Dropbox-API-Arg": json.dumps(arg, ensure_ascii=True),
+		"Content-Type": "application/octet-stream",
+	}
+	return _dropboxRequest("content.dropboxapi.com", apiPath, headers, stream, cancelEvent)
+
+
+def _dropboxUploadSingle(accessToken, filePath, dropboxPath, progressCallback, cancelEvent):
+	stream = _RawStream(filePath, progressCallback, cancelEvent)
+	arg = {"path": dropboxPath, "mode": "add", "autorename": True, "mute": True}
+	status, text = _dropboxContentUpload(accessToken, "/2/files/upload", arg, stream, cancelEvent)
+	if status != 200:
+		raise _dropboxApiError(status, text)
+	return _dropboxParseJson(text) or {}
+
+
+def _dropboxUploadSession(accessToken, filePath, dropboxPath, fileSize, progressCallback, cancelEvent):
+	# Start the session with the first chunk.
+	firstLength = min(DROPBOX_CHUNK_SIZE, fileSize)
+	stream = _FileChunkStream(filePath, 0, firstLength, progressCallback, cancelEvent)
+	status, text = _dropboxContentUpload(
+		accessToken, "/2/files/upload_session/start", {"close": False}, stream, cancelEvent
+	)
+	if status != 200:
+		raise _dropboxApiError(status, text)
+	data = _dropboxParseJson(text) or {}
+	sessionId = data.get("session_id") or ""
+	if not sessionId:
+		raise _unexpectedResponse(text)
+	offset = firstLength
+	while offset < fileSize:
+		remaining = fileSize - offset
+		if remaining <= DROPBOX_CHUNK_SIZE:
+			break
+		stream = _FileChunkStream(filePath, offset, DROPBOX_CHUNK_SIZE, progressCallback, cancelEvent)
+		arg = {"cursor": {"session_id": sessionId, "offset": offset}, "close": False}
+		status, text = _dropboxContentUpload(
+			accessToken, "/2/files/upload_session/append_v2", arg, stream, cancelEvent
+		)
+		if status == 409:
+			correctOffset = _dropboxCorrectOffset(text)
+			if correctOffset is not None and correctOffset != offset:
+				offset = correctOffset
+				continue
+		if status != 200:
+			raise _dropboxApiError(status, text)
+		offset += DROPBOX_CHUNK_SIZE
+	# Finish with whatever is left (at most one chunk).
+	stream = _FileChunkStream(filePath, offset, fileSize - offset, progressCallback, cancelEvent)
+	arg = {
+		"cursor": {"session_id": sessionId, "offset": offset},
+		"commit": {"path": dropboxPath, "mode": "add", "autorename": True, "mute": True},
+	}
+	status, text = _dropboxContentUpload(
+		accessToken, "/2/files/upload_session/finish", arg, stream, cancelEvent
+	)
+	if status != 200:
+		raise _dropboxApiError(status, text)
+	return _dropboxParseJson(text) or {}
+
+
+def _dropboxCorrectOffset(text):
+	data = _dropboxParseJson(text)
+	if data:
+		error = data.get("error")
+		if isinstance(error, dict):
+			correct = error.get("correct_offset")
+			if isinstance(correct, int):
+				return correct
+	return None
+
+
+def _dropboxSharedLink(accessToken, pathDisplay, cancelEvent):
+	headers = {
+		"Authorization": "Bearer " + accessToken,
+		"Content-Type": "application/json",
+	}
+	body = json.dumps({
+		"path": pathDisplay,
+		"settings": {"requested_visibility": "public"},
+	}).encode("utf-8")
+	status, text = _dropboxRequest(
+		"api.dropboxapi.com",
+		"/2/sharing/create_shared_link_with_settings",
+		headers,
+		_BytesStream(body),
+		cancelEvent,
+	)
+	if status == 200:
+		data = _dropboxParseJson(text) or {}
+		if data.get("url"):
+			return data["url"]
+		raise _unexpectedResponse(text)
+	if _dropboxErrorTag(text) == "shared_link_already_exists":
+		data = _dropboxParseJson(text) or {}
+		error = data.get("error") or {}
+		existing = error.get("shared_link_already_exists") or {}
+		metadata = existing.get("metadata") or {}
+		if metadata.get("url"):
+			return metadata["url"]
+		# Fall back to listing the existing links for this file.
+		body = json.dumps({"path": pathDisplay, "direct_only": True}).encode("utf-8")
+		status, text = _dropboxRequest(
+			"api.dropboxapi.com",
+			"/2/sharing/list_shared_links",
+			headers,
+			_BytesStream(body),
+			cancelEvent,
+		)
+		if status == 200:
+			data = _dropboxParseJson(text) or {}
+			links = data.get("links") or []
+			if links and links[0].get("url"):
+				return links[0]["url"]
+		raise _dropboxApiError(status, text)
+	raise _dropboxApiError(status, text)
+
+
+def _dropboxDirectDownloadLink(url):
+	# Other direct-download hosts hand out links that download the file
+	# straight away, so do the same here: dl=1 instead of the preview
+	# page dl=0 opens.
+	if "dl=0" in url:
+		return url.replace("dl=0", "dl=1", 1)
+	if "dl=1" in url:
+		return url
+	separator = "&" if "?" in url else "?"
+	return url + separator + "dl=1"
+
+
+def _uploadToDropbox(filePath, expiryCode, progressCallback, cancelEvent):
+	accessToken = _dropboxGetAccessToken(cancelEvent)
+	fileName = os.path.basename(filePath)
+	# App-folder access: this path is inside Apps/CloudUploader NVDA.
+	dropboxPath = "/" + fileName
+	fileSize = os.path.getsize(filePath)
+	if fileSize <= DROPBOX_SINGLE_UPLOAD_LIMIT:
+		metadata = _dropboxUploadSingle(accessToken, filePath, dropboxPath, progressCallback, cancelEvent)
+	else:
+		metadata = _dropboxUploadSession(accessToken, filePath, dropboxPath, fileSize, progressCallback, cancelEvent)
+	pathDisplay = metadata.get("path_display") or dropboxPath
+	link = _dropboxSharedLink(accessToken, pathDisplay, cancelEvent)
+	# The path (and id) are kept in history so the file can later be
+	# deleted from Dropbox from inside the add-on.
+	return _dropboxDirectDownloadLink(link), pathDisplay, metadata.get("id") or ""
+
+
+def _deleteFromDropbox(dropboxPath, cancelEvent):
+	"""Deletes one file from the app folder. The shared link dies with
+	the file. Raises a friendly exception on failure; a file that is
+	already gone counts as deleted."""
+	accessToken = _dropboxGetAccessToken(cancelEvent, allowAuthorize=False)
+	headers = {
+		"Authorization": "Bearer " + accessToken,
+		"Content-Type": "application/json",
+	}
+	body = json.dumps({"path": dropboxPath}).encode("utf-8")
+	status, text = _dropboxRequest(
+		"api.dropboxapi.com", "/2/files/delete_v2", headers, _BytesStream(body), cancelEvent
+	)
+	if status == 200:
+		return
+	if status == 409 and "not_found" in text:
+		return
+	raise _dropboxApiError(status, text)
+
+
+def _isDropboxEntry(entry):
+	if entry.get("host") == "dropbox":
+		return True
+	# Entries from before the host was recorded: go by the link.
+	return "dropbox.com" in (entry.get("link") or "")
+
+
+def _confirmAndDeleteFromDropbox(parent, entry, onDeleted):
+	"""Confirm, then delete a Dropbox history entry's file on a thread.
+	Returns True when the caller dialog may close (deletion started or
+	nothing more to do here), False to keep it open."""
+	fileName = entry.get("fileName", "")
+	dropboxPath = entry.get("dropboxPath") or ""
+	if not dropboxPath:
+		gui.messageBox(
+			_("Cloud Uploader does not know where this file is in your Dropbox, because it was uploaded before deleting from the add-on existed. Delete it in Dropbox itself, in the Apps/CloudUploader NVDA folder."),
+			_("Delete from Dropbox"),
+			wx.OK | wx.ICON_INFORMATION,
+			parent,
+		)
+		return False
+	result = gui.messageBox(
+		_("Delete {fileName} from your Dropbox? The link will stop working. This cannot be undone from Cloud Uploader.").format(fileName=fileName),
+		_("Delete from Dropbox"),
+		wx.YES_NO | wx.ICON_QUESTION,
+		parent,
+	)
+	if result != wx.YES:
+		return False
+	ui.message(_("Deleting {fileName} from Dropbox...").format(fileName=fileName))
+	cancelEvent = _CancelToken()
+	def worker():
+		try:
+			_deleteFromDropbox(dropboxPath, cancelEvent)
+		except Exception as e:
+			log.error("Cloud Uploader: could not delete from Dropbox: %s" % e)
+			wx.CallAfter(_deleteFromDropboxFailed, parent, str(e))
+			return
+		wx.CallAfter(onDeleted, entry)
+	threading.Thread(target=worker, daemon=True).start()
+	return True
+
+
+def _deleteFromDropboxFailed(parent, message):
+	gui.messageBox(
+		_("Could not delete the file from Dropbox: {error}").format(error=message),
+		_("Delete from Dropbox"),
+		wx.OK | wx.ICON_ERROR,
+		parent,
+	)
+
+
 def _checkHostReachable(hostName, path="/", timeout=3):
 	"""Returns True if hostName responds to an HTTP request at all, even
 	with an error status - we're only checking whether the server is up,
@@ -4402,9 +4977,26 @@ class TmpfileLinkHost(UploadHost):
 		return _uploadToTmpfileLink(filePath, expiryCode, progressCallback, cancelEvent)
 
 
+
+class DropboxHost(UploadHost):
+	key = "dropbox"
+	label = _("Dropbox - uploads to your own Dropbox account, permanent direct download link, keeps your file name")
+	expiryOptions = DROPBOX_EXPIRY_OPTIONS
+	checkHost = "api.dropboxapi.com"
+
+	lastDropboxPath = ""
+	lastDropboxId = ""
+
+	def upload(self, filePath, expiryCode, progressCallback, cancelEvent):
+		link, self.lastDropboxPath, self.lastDropboxId = _uploadToDropbox(
+			filePath, expiryCode, progressCallback, cancelEvent
+		)
+		return link
+
+
 ALL_HOSTS = [
 	LitterboxHost(), GofileHost(), CatboxHost(), FilebinHost(), UguuHost(),
-	BuzzheavierHost(), X0AtHost(), TempShHost(), TmpfileLinkHost(),
+	BuzzheavierHost(), X0AtHost(), TempShHost(), TmpfileLinkHost(), DropboxHost(),
 ]
 HOSTS_BY_KEY = {host.key: host for host in ALL_HOSTS}
 
@@ -4590,10 +5182,11 @@ class LinkDialog(wx.Dialog):
 	"""Copy / open / (optionally delete) a single link. Used both right after
 	an upload and when activating an item in the history list."""
 
-	def __init__(self, parent, title, message, link, showDelete=False, onDelete=None):
+	def __init__(self, parent, title, message, link, showDelete=False, onDelete=None, showDeleteFromServer=False, onDeleteFromServer=None):
 		super().__init__(parent, title=title)
 		self.link = link
 		self.onDelete = onDelete
+		self.onDeleteFromServer = onDeleteFromServer
 
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
 		mainSizer.Add(wx.StaticText(self, label=message), flag=wx.ALL, border=10)
@@ -4607,8 +5200,12 @@ class LinkDialog(wx.Dialog):
 		openBtn = wx.Button(self, label=_("&Open in browser"))
 		openBtn.Bind(wx.EVT_BUTTON, self.onOpen)
 		btnSizer.Add(openBtn, flag=wx.ALL, border=5)
+		if showDeleteFromServer:
+			deleteServerBtn = wx.Button(self, label=_("Delete from &Dropbox"))
+			deleteServerBtn.Bind(wx.EVT_BUTTON, self.onDeleteFromServerClicked)
+			btnSizer.Add(deleteServerBtn, flag=wx.ALL, border=5)
 		if showDelete:
-			deleteBtn = wx.Button(self, label=_("&Delete"))
+			deleteBtn = wx.Button(self, label=_("&Remove link from history"))
 			deleteBtn.Bind(wx.EVT_BUTTON, self.onDeleteClicked)
 			btnSizer.Add(deleteBtn, flag=wx.ALL, border=5)
 		closeBtn = wx.Button(self, label=_("Clos&e"))
@@ -4644,6 +5241,13 @@ class LinkDialog(wx.Dialog):
 	def onClose(self, evt):
 		self.EndModal(wx.ID_CANCEL)
 
+	def onDeleteFromServerClicked(self, evt):
+		# The callback returns False to keep this dialog open (for
+		# example when the user says no at the confirmation).
+		if self.onDeleteFromServer and self.onDeleteFromServer() is False:
+			return
+		self.EndModal(wx.ID_CANCEL)
+
 	def onDeleteClicked(self, evt):
 		if self.onDelete:
 			self.onDelete()
@@ -4657,7 +5261,7 @@ class LinkHistoryDialog(wx.Dialog):
 		self.onChange = onChange
 
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
-		hint = _("Enter for options, control+C to copy, delete to remove. Most recent first.") if history else _("You haven't uploaded any files yet.")
+		hint = _("Enter for options, control+C to copy, delete key to remove a link from history only, not from any server. Only Dropbox uploads can be deleted from the server, from the options. Most recent first.") if history else _("You haven't uploaded any files yet.")
 		mainSizer.Add(wx.StaticText(self, label=hint), flag=wx.ALL, border=10)
 
 		self.listCtrl = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
@@ -4730,11 +5334,23 @@ class LinkHistoryDialog(wx.Dialog):
 				entry["link"],
 				showDelete=True,
 				onDelete=lambda: self._removeAt(index),
+				showDeleteFromServer=_isDropboxEntry(entry),
+				onDeleteFromServer=lambda: _confirmAndDeleteFromDropbox(
+					self, entry, self._onDeletedFromServer
+				),
 			)
 			dlg.ShowModal()
 			wx.CallAfter(dlg.Destroy)
 		finally:
 			gui.mainFrame.postPopup()
+
+	def _onDeletedFromServer(self, entry):
+		fileName = entry.get("fileName", "")
+		if entry in self.history:
+			self.history.remove(entry)
+			self._populateList()
+			self.onChange(self.history)
+		ui.message(_("Deleted {fileName} from Dropbox").format(fileName=fileName))
 
 	def onKeyDown(self, evt):
 		keyCode = evt.GetKeyCode()
@@ -6666,6 +7282,14 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 		)
 		self.maxHistoryCtrl.SetValue(config.conf["cloudUploader"]["maxHistoryEntries"])
 
+		self.dropboxStatusLabel = wx.StaticText(self, label=_dropboxStatusText())
+		self.dropboxStatusLabel.Wrap(380)
+		helper.addItem(self.dropboxStatusLabel)
+
+		disconnectDropboxBtn = wx.Button(self, label=_("Disconnect Dropbox"))
+		disconnectDropboxBtn.Bind(wx.EVT_BUTTON, self.onDisconnectDropbox)
+		helper.addItem(disconnectDropboxBtn)
+
 		# --- YouTube downloads ---
 		_addSectionHeader(helper, self, _("YouTube downloads"))
 
@@ -6680,7 +7304,7 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 			self.quickJsVersionLabel = wx.StaticText(self, label=self._quickJsVersionText())
 			helper.addItem(self.quickJsVersionLabel)
 
-			quickJsDownloadBtn = wx.Button(self, label=_("&Download QuickJS"))
+			quickJsDownloadBtn = wx.Button(self, label=_("Download &QuickJS"))
 			quickJsDownloadBtn.Bind(wx.EVT_BUTTON, self.onDownloadQuickJs)
 			helper.addItem(quickJsDownloadBtn)
 
@@ -6822,7 +7446,7 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 		self.ffmpegVersionLabel = wx.StaticText(self, label=self._ffmpegVersionText())
 		helper.addItem(self.ffmpegVersionLabel)
 
-		ffmpegDownloadBtn = wx.Button(self, label=_("&Download ffmpeg"))
+		ffmpegDownloadBtn = wx.Button(self, label=_("Download &ffmpeg"))
 		ffmpegDownloadBtn.Bind(wx.EVT_BUTTON, self.onDownloadFfmpeg)
 		helper.addItem(ffmpegDownloadBtn)
 
@@ -6877,6 +7501,17 @@ class CloudUploaderSettingsPanel(gui.settingsDialogs.SettingsPanel):
 		debugLogBtn = wx.Button(self, label=_("&View debug log"))
 		debugLogBtn.Bind(wx.EVT_BUTTON, self.onViewDebugLog)
 		helper.addItem(debugLogBtn)
+
+	def onDisconnectDropbox(self, evt):
+		if not _getDropboxRefreshToken():
+			ui.message(_("Dropbox is not connected."))
+			return
+		_storeDropboxRefreshToken("")
+		try:
+			self.dropboxStatusLabel.SetLabel(_dropboxStatusText())
+		except Exception:
+			pass
+		ui.message(_("Dropbox disconnected. Cloud Uploader will ask you to sign in again next time you upload to Dropbox."))
 
 	def onViewDebugLog(self, evt):
 		dlg = DebugLogDialog(self)
@@ -7485,7 +8120,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return
 		wx.CallAfter(self._showLinkHistory)
 	script_showLinkHistory.__doc__ = _(
-		"Show previously uploaded files so you can copy, open, or delete their links. "
+		"Show previously uploaded files so you can copy or open their links, remove links from history, or delete Dropbox files from Dropbox. "
 		"Unassigned by default; also available from the NVDA+alt+o menu."
 	)
 
@@ -8953,6 +9588,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"uploadedAt": now.isoformat(),
 			"expiresAt": expiresAt.isoformat(),
 		}
+		entry["host"] = self._currentHost.key if self._currentHost else ""
+		if entry["host"] == "dropbox":
+			entry["dropboxPath"] = getattr(self._currentHost, "lastDropboxPath", "")
+			entry["dropboxId"] = getattr(self._currentHost, "lastDropboxId", "")
 		if self._currentSourceUrl:
 			# Only YouTube downloads carry one - the history dialog
 			# ignores unknown fields, so older entries stay readable.
@@ -8968,10 +9607,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._afterUploadCleanupAndContinue(finishedPath)
 			return
 		ui.message(_("Upload complete"))
-		wx.CallAfter(self._showCompletionDialogThenContinue, link, entry["fileName"], finishedPath)
+		wx.CallAfter(self._showCompletionDialogThenContinue, link, entry, finishedPath)
 
-	def _showCompletionDialogThenContinue(self, link, fileName, finishedPath):
-		self._showCompletionDialog(link, fileName)
+	def _showCompletionDialogThenContinue(self, link, entry, finishedPath):
+		self._showCompletionDialog(link, entry)
 		self._afterUploadCleanupAndContinue(finishedPath)
 
 	def _afterUploadCleanupAndContinue(self, finishedPath):
@@ -8987,7 +9626,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			nextPath = self._pendingUploadPaths.pop(0)
 			self._encodeRecordingThenContinue(nextPath)
 
-	def _showCompletionDialog(self, link, fileName):
+	def _showCompletionDialog(self, link, entry):
+		fileName = entry.get("fileName", "")
 		gui.mainFrame.prePopup()
 		try:
 			dlg = LinkDialog(
@@ -8995,11 +9635,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				_("File uploaded"),
 				_("{fileName} uploaded - expires in {expiry}").format(fileName=fileName, expiry=self._expiryLabel),
 				link,
+				showDeleteFromServer=_isDropboxEntry(entry),
+				onDeleteFromServer=lambda: _confirmAndDeleteFromDropbox(
+					gui.mainFrame, entry, self._onDeletedFromServerAfterUpload
+				),
 			)
 			dlg.ShowModal()
 			wx.CallAfter(dlg.Destroy)
 		finally:
 			gui.mainFrame.postPopup()
+
+	def _onDeletedFromServerAfterUpload(self, entry):
+		fileName = entry.get("fileName", "")
+		if entry in self._history:
+			self._history.remove(entry)
+			_saveHistory(self._history)
+		ui.message(_("Deleted {fileName} from Dropbox").format(fileName=fileName))
 
 	def _onError(self, message):
 		self._closeProgressDialog()

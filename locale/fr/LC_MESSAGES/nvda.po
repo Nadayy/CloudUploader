@@ -207,8 +207,8 @@ msgstr "&Copier le lien"
 msgid "&Open in browser"
 msgstr "&Ouvrir dans le navigateur"
 
-msgid "&Delete"
-msgstr "&Supprimer"
+msgid "&Remove link from history"
+msgstr "&Retirer le lien de l'historique"
 
 msgid "Clos&e"
 msgstr "&Fermer"
@@ -658,11 +658,13 @@ msgstr "Menu NVDA+alt+o"
 msgid "Cloud Uploader recording failed: {error}"
 msgstr "L'enregistrement de Cloud Uploader a échoué : {error}"
 
-msgid "Show previously uploaded files so you can copy, open, or delete their "
-"links. Unassigned by default; also available from the NVDA+alt+o menu."
-msgstr "Affiche les fichiers téléversés précédemment pour que vous puissiez "
-"copier, ouvrir ou supprimer leurs liens. Non assigné par défaut; également "
-"disponible dans le menu NVDA+alt+o."
+msgid ""
+"Show previously uploaded files so you can copy or open their links, remove links from history, or delete Dropbox files from Dropbox."
+" Unassigned by default; also available from the NVDA+alt+o menu."
+msgstr ""
+"Affiche les fichiers téléversés précédemment pour copier ou ouvrir leurs "
+"liens, retirer des liens de l'historique ou supprimer des fichiers de "
+"Dropbox. Non assigné par défaut ; aussi disponible depuis le menu NVDA+alt+o."
 
 msgid "Record a new voice clip and upload it. Unassigned by default; also "
 "available from the NVDA+alt+o menu."
@@ -1040,7 +1042,7 @@ msgstr "ffmpeg n'est pas encore installé. Il est nécessaire pour encoder les "
 "enregistrements vocaux en MP3 ou FLAC et pour convertir l'audio YouTube en "
 "MP3."
 
-msgid "&Download ffmpeg"
+msgid "Download &ffmpeg"
 msgstr "Télécharger &ffmpeg"
 
 msgid "The ffmpeg download did not contain ffmpeg.exe."
@@ -1117,7 +1119,7 @@ msgid "QuickJS is not installed yet. It is needed for YouTube downloads on "
 msgstr "QuickJS n'est pas encore installé. Il est nécessaire pour les "
 "téléchargements YouTube sur Windows 7."
 
-msgid "&Download QuickJS"
+msgid "Download &QuickJS"
 msgstr "&Télécharger QuickJS"
 
 msgid "Cloud Uploader needs yt-dlp, a small free tool, to download audio from "
@@ -1235,3 +1237,157 @@ msgstr "Impossible de convertir l'audio téléchargé en MP3 : {error}"
 msgid "YouTube conversion failed"
 msgstr "Échec de la conversion YouTube"
 
+msgid "Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh, and tmpfile.link), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n\nDropbox is different, and completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work. The hosts above need no account. Only link your Dropbox if you want to use that feature. A Dropbox upload is not anonymous: if you pick Dropbox, the file goes to your own Dropbox account, in the Cloud Uploader app folder, and you get a shareable link. You authorize this yourself in your browser the first time, the sign-in token is stored on your computer, and anyone with the link can download the file until you delete it from your Dropbox. Files there count against your own Dropbox storage. You can disconnect Dropbox any time in Settings. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.\n\nIn short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n\nFull details for each host, including exact size limits and banned content, are in this add-on's help."
+msgstr "Cloud Uploader envoie des fichiers vers des hébergeurs tiers gratuits et indépendants (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh et tmpfile.link), et non vers un service exploité par ce module. Chaque hébergeur a ses propres limites de taille de fichier, règles de contenu et durées de conservation, et enfreindre les règles d'un hébergeur peut entraîner la suppression de vos téléversements et le blocage de votre adresse IP sur cet hébergeur.\n\nDropbox est différent, et entièrement facultatif : vous n'avez pas besoin d'un compte Dropbox, ni de lier quoi que ce soit, pour que Cloud Uploader fonctionne. Les hébergeurs ci-dessus ne demandent aucun compte. Liez votre Dropbox uniquement si vous voulez utiliser cette fonction. Un téléversement vers Dropbox n'est pas anonyme : si vous choisissez Dropbox, le fichier va dans votre propre compte Dropbox, dans le dossier d'application de Cloud Uploader, et vous recevez un lien de partage. Vous autorisez cela vous-même dans votre navigateur la première fois, le jeton de connexion est stocké sur votre ordinateur, et toute personne ayant le lien peut télécharger le fichier jusqu'à ce que vous le supprimiez de votre Dropbox. Les fichiers occupent votre propre espace Dropbox. Vous pouvez déconnecter Dropbox à tout moment dans les paramètres. Les places Dropbox peuvent être limitées : pas nécessairement, mais à un moment donné, les nouveaux comptes pourraient ne pas pouvoir se lier jusqu'à ce que davantage de places soient disponibles. Les autres hébergeurs ne sont pas concernés.\n\nEn résumé : ne téléversez que du contenu que vous avez le droit de partager, qui est légal et d'une taille raisonnable. Ne comptez sur aucun de ces hébergeurs pour quoi que ce soit de sensible, de permanent ou de volumineux.\n\nLes détails complets de chaque hébergeur, y compris les limites exactes de taille et le contenu interdit, se trouvent dans l'aide de ce module."
+
+
+msgid "Dropbox: not connected. You will be asked to sign in the first time you upload to Dropbox."
+msgstr "Dropbox : non connecté. Il vous sera demandé de vous connecter la première fois que vous téléverserez vers Dropbox."
+
+
+msgid "Dropbox - uploads to your own Dropbox account, permanent direct download link, keeps your file name"
+msgstr "Dropbox - téléverse vers votre propre compte Dropbox, lien de téléchargement direct permanent, conserve le nom de votre fichier"
+
+
+msgid "Permanent, kept in your Dropbox until you delete it"
+msgstr "Permanent, conservé dans votre Dropbox jusqu'à ce que vous le supprimiez"
+
+
+msgid "Dropbox: connected. Uploads go to the Apps/CloudUploader NVDA folder in your Dropbox."
+msgstr "Dropbox : connecté. Les téléversements vont dans le dossier Apps/CloudUploader NVDA de votre Dropbox."
+
+
+msgid "Dropbox connected. Uploading your file..."
+msgstr "Dropbox connecté. Téléversement de votre fichier..."
+
+
+msgid "Your Dropbox is full, so the file could not be uploaded. Free up some space in Dropbox and try again."
+msgstr "Votre Dropbox est plein, le fichier n'a donc pas pu être téléversé. Libérez de l'espace dans Dropbox et réessayez."
+
+
+msgid "Dropbox rejected the sign-in. Disconnect Dropbox in Cloud Uploader settings, then upload again to sign in again."
+msgstr "Dropbox a rejeté la connexion. Déconnectez Dropbox dans les paramètres de Cloud Uploader, puis téléversez à nouveau pour vous reconnecter."
+
+
+msgid "Dropbox sign-in opened in your browser. Sign in and allow access, then return to NVDA. The upload will continue by itself."
+msgstr "La connexion Dropbox s'est ouverte dans votre navigateur. Connectez-vous et autorisez l'accès, puis revenez à NVDA. Le téléversement continuera tout seul."
+
+
+msgid "Dropbox disconnected. Cloud Uploader will ask you to sign in again next time you upload to Dropbox."
+msgstr "Dropbox déconnecté. Cloud Uploader vous demandera de vous reconnecter la prochaine fois que vous téléverserez vers Dropbox."
+
+
+msgid "Disconnect Dropbox"
+msgstr "Déconnecter Dropbox"
+
+
+msgid "Dropbox is not connected."
+msgstr "Dropbox n'est pas connecté."
+
+
+msgid "Dropbox returned an error: {error}"
+msgstr "Dropbox a renvoyé une erreur : {error}"
+
+
+msgid "Dropbox sign-in timed out. Nothing was uploaded. Try again when you are ready to sign in."
+msgstr "La connexion Dropbox a expiré. Rien n'a été téléversé. Réessayez quand vous serez prêt à vous connecter."
+
+
+msgid "Dropbox connected"
+msgstr "Dropbox connecté"
+
+
+msgid "Dropbox is connected. You can close this tab and return to NVDA. Your upload is continuing."
+msgstr "Dropbox est connecté. Vous pouvez fermer cet onglet et revenir à NVDA. Votre téléversement continue."
+
+
+msgid "Your Dropbox sign-in is no longer valid, so you need to sign in again."
+msgstr "Votre connexion Dropbox n'est plus valide, vous devez donc vous reconnecter."
+
+
+msgid "Waiting for Dropbox sign-in"
+msgstr "En attente de la connexion Dropbox"
+
+
+msgid "This page is waiting for the Dropbox sign-in to finish."
+msgstr "Cette page attend la fin de la connexion Dropbox."
+
+
+msgid "Dropbox sign-in failed"
+msgstr "Échec de la connexion Dropbox"
+
+
+msgid "The Dropbox sign-in could not be verified. You can close this tab and try the upload again."
+msgstr "La connexion Dropbox n'a pas pu être vérifiée. Vous pouvez fermer cet onglet et réessayer le téléversement."
+
+
+msgid "The Dropbox sign-in could not be verified. Nothing was uploaded. Please try again."
+msgstr "La connexion Dropbox n'a pas pu être vérifiée. Rien n'a été téléversé. Veuillez réessayer."
+
+
+msgid "Dropbox sign-in cancelled"
+msgstr "Connexion Dropbox annulée"
+
+
+msgid "Dropbox access was not allowed, so nothing was uploaded. You can close this tab and return to NVDA."
+msgstr "L'accès à Dropbox n'a pas été autorisé, rien n'a donc été téléversé. Vous pouvez fermer cet onglet et revenir à NVDA."
+
+
+msgid "Dropbox sign-in was cancelled or denied, so nothing was uploaded."
+msgstr "La connexion Dropbox a été annulée ou refusée, rien n'a donc été téléversé."
+
+
+msgid "Dropbox sign-in failed: {error}"
+msgstr "Échec de la connexion Dropbox : {error}"
+
+
+msgid "Could not zip"
+msgstr "Compression impossible"
+
+
+msgid "Could not start the Dropbox sign-in because local port {port} is already in use. Close whatever is using it and try again."
+msgstr "Impossible de démarrer la connexion Dropbox car le port local {port} est déjà utilisé. Fermez ce qui l'utilise et réessayez."
+
+
+msgid "Could not zip the folder: {error}"
+msgstr "Impossible de compresser le dossier : {error}"
+
+
+msgid "Delete from &Dropbox"
+msgstr "Supprimer de &Dropbox"
+
+
+msgid "Delete from Dropbox"
+msgstr "Supprimer de Dropbox"
+
+
+msgid "Deleting {fileName} from Dropbox..."
+msgstr "Suppression de {fileName} de Dropbox..."
+
+
+msgid "Deleted {fileName} from Dropbox"
+msgstr "{fileName} supprimé de Dropbox"
+
+
+msgid "Delete {fileName} from your Dropbox? The link will stop working. This cannot be undone from Cloud Uploader."
+msgstr "Supprimer {fileName} de votre Dropbox ? Le lien cessera de fonctionner. Cela ne peut pas être annulé depuis Cloud Uploader."
+
+
+msgid "Cloud Uploader does not know where this file is in your Dropbox, because it was uploaded before deleting from the add-on existed. Delete it in Dropbox itself, in the Apps/CloudUploader NVDA folder."
+msgstr "Cloud Uploader ne sait pas où se trouve ce fichier dans votre Dropbox, car il a été téléversé avant que la suppression depuis le module existe. Supprimez-le dans Dropbox même, dans le dossier Apps/CloudUploader NVDA."
+
+
+msgid "Could not delete the file from Dropbox: {error}"
+msgstr "Impossible de supprimer le fichier de Dropbox : {error}"
+
+
+msgid "Dropbox is not connected, so Cloud Uploader cannot delete this file. Connect Dropbox by uploading to it once, or delete the file in Dropbox itself."
+msgstr "Dropbox n'est pas connecté, donc Cloud Uploader ne peut pas supprimer ce fichier. Connectez Dropbox en y téléversant un fichier une fois, ou supprimez le fichier dans Dropbox même."
+
+
+msgid "Enter for options, control+C to copy, delete key to remove a link from history only, not from any server. Only Dropbox uploads can be deleted from the server, from the options. Most recent first."
+msgstr "Entrée pour les options, Ctrl+C pour copier, touche Suppr pour retirer un lien de l'historique seulement, pas d'un serveur. Seuls les téléversements Dropbox peuvent être supprimés du serveur, depuis les options. Les plus récents d'abord."
+
+
+msgid "Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh, and tmpfile.link), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n\nDropbox is different, and completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work. The hosts above need no account. Only link your Dropbox if you want to use that feature. A Dropbox upload is not anonymous: if you pick Dropbox, the file goes to your own Dropbox account, in the Cloud Uploader app folder, and you get a shareable link. You authorize this yourself in your browser the first time, the sign-in token is stored on your computer, and anyone with the link can download the file until you delete it from your Dropbox. Files there count against your own Dropbox storage. You can disconnect Dropbox any time in Settings. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.\n\nDeleting from the server only works for Dropbox: in History, or right after uploading, you can delete a Dropbox file from your Dropbox, and its link stops working. The other hosts do not let Cloud Uploader delete your file, so it stays on their server until it expires or they remove it. Removing an entry from History only removes it from your history, not from any server.\n\nIn short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n\nFull details for each host, including exact size limits and banned content, are in this add-on's help."
+msgstr "Cloud Uploader envoie des fichiers vers des hébergeurs tiers gratuits et indépendants (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh et tmpfile.link), pas vers un service exploité par ce module. Chaque hébergeur a ses propres limites de taille, règles de contenu et durée de conservation, et violer les règles d'un hébergeur peut faire supprimer vos téléversements et bloquer votre adresse IP chez cet hébergeur.\n\nDropbox est différent, et entièrement facultatif : vous n'avez pas besoin d'un compte Dropbox, ni de lier quoi que ce soit, pour que Cloud Uploader fonctionne. Les hébergeurs ci-dessus ne demandent aucun compte. Ne liez votre Dropbox que si vous voulez utiliser cette fonction. Un téléversement vers Dropbox n'est pas anonyme : si vous choisissez Dropbox, le fichier va dans votre propre compte Dropbox, dans le dossier d'application de Cloud Uploader, et vous recevez un lien de partage. Vous autorisez cela vous-même dans votre navigateur la première fois, le jeton de connexion est conservé sur votre ordinateur, et toute personne ayant le lien peut télécharger le fichier jusqu'à ce que vous le supprimiez de votre Dropbox. Les fichiers y occupent votre propre espace Dropbox. Vous pouvez déconnecter Dropbox à tout moment dans les paramètres. Les places Dropbox peuvent être limitées : pas nécessairement, mais à un moment donné, les nouveaux comptes pourraient ne pas pouvoir se lier jusqu'à ce que davantage de places soient disponibles. Les autres hébergeurs ne sont pas concernés.\n\nLa suppression du serveur ne fonctionne que pour Dropbox : dans l'Historique, ou juste après le téléversement, vous pouvez supprimer un fichier Dropbox de votre Dropbox, et son lien cesse de fonctionner. Les autres hébergeurs ne laissent pas Cloud Uploader supprimer votre fichier, alors il reste sur leur serveur jusqu'à son expiration ou jusqu'à ce qu'ils le retirent. Retirer une entrée de l'Historique la retire seulement de votre historique, pas d'un serveur.\n\nEn résumé : ne téléversez que du contenu que vous avez le droit de partager, qui est légal et de taille raisonnable. Ne comptez sur aucun de ces hébergeurs pour quoi que ce soit de sensible, permanent ou volumineux.\n\nLes détails complets pour chaque hébergeur, y compris les limites exactes de taille et le contenu interdit, se trouvent dans l'aide de ce module."
