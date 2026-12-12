@@ -6,6 +6,8 @@ CloudUploader is an NVDA screen reader add-on made by Diana Ramírez Lugo. It le
 
 Dropbox is completely optional. You do not need a Dropbox account, and you do not need to link anything, for CloudUploader to work. The other hosts work without any account. Only link your Dropbox if you want to use that feature.
 
+Dropbox places may be limited. Not necessarily, but at some point new Dropbox accounts might not be able to link until more places are available. The other hosts are not affected by this.
+
 Unlike the anonymous hosts, a Dropbox upload is not anonymous: the file is stored in your own Dropbox account.
 
 If you choose Dropbox as the upload host:
