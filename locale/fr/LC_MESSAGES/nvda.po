@@ -1385,9 +1385,30 @@ msgid "Dropbox is not connected, so Cloud Uploader cannot delete this file. Conn
 msgstr "Dropbox n'est pas connecté, donc Cloud Uploader ne peut pas supprimer ce fichier. Connectez Dropbox en y téléversant un fichier une fois, ou supprimez le fichier dans Dropbox même."
 
 
-msgid "Enter for options, control+C to copy, delete key to remove a link from history only, not from any server. Only Dropbox uploads can be deleted from the server, from the options. Most recent first."
-msgstr "Entrée pour les options, Ctrl+C pour copier, touche Suppr pour retirer un lien de l'historique seulement, pas d'un serveur. Seuls les téléversements Dropbox peuvent être supprimés du serveur, depuis les options. Les plus récents d'abord."
+msgid "Enter for options, control+C to copy, delete key to remove a link, with confirmation. For Dropbox links it asks whether to delete the file from Dropbox or only remove the link from history. Most recent first."
+msgstr "Entrée pour les options, Ctrl+C pour copier, touche Suppr pour retirer un lien, avec confirmation. Pour les liens Dropbox, il demande si vous voulez supprimer le fichier de Dropbox ou seulement retirer le lien de l'historique. Les plus récents d'abord."
 
 
 msgid "Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh, and tmpfile.link), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n\nDropbox is different, and completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work. The hosts above need no account. Only link your Dropbox if you want to use that feature. A Dropbox upload is not anonymous: if you pick Dropbox, the file goes to your own Dropbox account, in the Cloud Uploader app folder, and you get a shareable link. You authorize this yourself in your browser the first time, the sign-in token is stored on your computer, and anyone with the link can download the file until you delete it from your Dropbox. Files there count against your own Dropbox storage. You can disconnect Dropbox any time in Settings. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.\n\nDeleting from the server only works for Dropbox: in History, or right after uploading, you can delete a Dropbox file from your Dropbox, and its link stops working. The other hosts do not let Cloud Uploader delete your file, so it stays on their server until it expires or they remove it. Removing an entry from History only removes it from your history, not from any server.\n\nIn short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n\nFull details for each host, including exact size limits and banned content, are in this add-on's help."
 msgstr "Cloud Uploader envoie des fichiers vers des hébergeurs tiers gratuits et indépendants (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh et tmpfile.link), pas vers un service exploité par ce module. Chaque hébergeur a ses propres limites de taille, règles de contenu et durée de conservation, et violer les règles d'un hébergeur peut faire supprimer vos téléversements et bloquer votre adresse IP chez cet hébergeur.\n\nDropbox est différent, et entièrement facultatif : vous n'avez pas besoin d'un compte Dropbox, ni de lier quoi que ce soit, pour que Cloud Uploader fonctionne. Les hébergeurs ci-dessus ne demandent aucun compte. Ne liez votre Dropbox que si vous voulez utiliser cette fonction. Un téléversement vers Dropbox n'est pas anonyme : si vous choisissez Dropbox, le fichier va dans votre propre compte Dropbox, dans le dossier d'application de Cloud Uploader, et vous recevez un lien de partage. Vous autorisez cela vous-même dans votre navigateur la première fois, le jeton de connexion est conservé sur votre ordinateur, et toute personne ayant le lien peut télécharger le fichier jusqu'à ce que vous le supprimiez de votre Dropbox. Les fichiers y occupent votre propre espace Dropbox. Vous pouvez déconnecter Dropbox à tout moment dans les paramètres. Les places Dropbox peuvent être limitées : pas nécessairement, mais à un moment donné, les nouveaux comptes pourraient ne pas pouvoir se lier jusqu'à ce que davantage de places soient disponibles. Les autres hébergeurs ne sont pas concernés.\n\nLa suppression du serveur ne fonctionne que pour Dropbox : dans l'Historique, ou juste après le téléversement, vous pouvez supprimer un fichier Dropbox de votre Dropbox, et son lien cesse de fonctionner. Les autres hébergeurs ne laissent pas Cloud Uploader supprimer votre fichier, alors il reste sur leur serveur jusqu'à son expiration ou jusqu'à ce qu'ils le retirent. Retirer une entrée de l'Historique la retire seulement de votre historique, pas d'un serveur.\n\nEn résumé : ne téléversez que du contenu que vous avez le droit de partager, qui est légal et de taille raisonnable. Ne comptez sur aucun de ces hébergeurs pour quoi que ce soit de sensible, permanent ou volumineux.\n\nLes détails complets pour chaque hébergeur, y compris les limites exactes de taille et le contenu interdit, se trouvent dans l'aide de ce module."
+
+msgid "Remove link from history"
+msgstr "Retirer le lien de l'historique"
+
+msgid "What do you want to do with this Dropbox file?"
+msgstr "Que voulez-vous faire de ce fichier Dropbox ?"
+
+msgid "Delete file from Dropbox"
+msgstr "Supprimer le fichier de Dropbox"
+
+msgid "Remove link from history only"
+msgstr "Retirer seulement le lien de l'historique"
+
+msgid "Remove this link from your history? The file stays on the server until it expires."
+msgstr "Retirer ce lien de votre historique ? Le fichier restera sur le serveur jusqu'à son expiration."
+
+msgid "Remove link"
+msgstr "Retirer le lien"
+
+msgid "Delete"
+msgstr "Supprimer"

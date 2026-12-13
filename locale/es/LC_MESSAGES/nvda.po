@@ -1391,9 +1391,30 @@ msgid "Dropbox is not connected, so Cloud Uploader cannot delete this file. Conn
 msgstr "Dropbox no está conectado, así que Cloud Uploader no puede eliminar este archivo. Conecta Dropbox subiendo un archivo una vez, o elimina el archivo en el propio Dropbox."
 
 
-msgid "Enter for options, control+C to copy, delete key to remove a link from history only, not from any server. Only Dropbox uploads can be deleted from the server, from the options. Most recent first."
-msgstr "Enter para opciones, Control+C para copiar, tecla Suprimir para quitar un enlace solo del historial, no de ningún servidor. Solo las subidas a Dropbox se pueden eliminar del servidor, desde las opciones. Lo más reciente primero."
+msgid "Enter for options, control+C to copy, delete key to remove a link, with confirmation. For Dropbox links it asks whether to delete the file from Dropbox or only remove the link from history. Most recent first."
+msgstr "Enter para opciones, Control+C para copiar, tecla Suprimir para quitar un enlace, con confirmación. Para los enlaces de Dropbox pregunta si quieres borrar el archivo de Dropbox o solo quitar el enlace del historial. Lo más reciente primero."
 
 
 msgid "Cloud Uploader sends files to free, independently-operated third-party hosts (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh, and tmpfile.link), not a service run by this add-on. Each host has its own file size limits, content rules, and retention time, and violating a host's rules can get your uploads deleted and your IP address blocked from that host.\n\nDropbox is different, and completely optional: you do not need a Dropbox account, and you do not need to link anything, for Cloud Uploader to work. The hosts above need no account. Only link your Dropbox if you want to use that feature. A Dropbox upload is not anonymous: if you pick Dropbox, the file goes to your own Dropbox account, in the Cloud Uploader app folder, and you get a shareable link. You authorize this yourself in your browser the first time, the sign-in token is stored on your computer, and anyone with the link can download the file until you delete it from your Dropbox. Files there count against your own Dropbox storage. You can disconnect Dropbox any time in Settings. Dropbox places may be limited: not necessarily, but at some point new accounts might not be able to link until more places are available. The other hosts are not affected by this.\n\nDeleting from the server only works for Dropbox: in History, or right after uploading, you can delete a Dropbox file from your Dropbox, and its link stops working. The other hosts do not let Cloud Uploader delete your file, so it stays on their server until it expires or they remove it. Removing an entry from History only removes it from your history, not from any server.\n\nIn short: only upload content you have the right to share, that is legal, and that is reasonably sized. Do not rely on any of these hosts for anything sensitive, permanent, or high-volume.\n\nFull details for each host, including exact size limits and banned content, are in this add-on's help."
 msgstr "Cloud Uploader envía archivos a servidores gratuitos de terceros, operados de forma independiente (Litterbox, Catbox, Gofile, Filebin, Uguu, Buzzheavier, x0.at, temp.sh y tmpfile.link), no a un servicio operado por este complemento. Cada servidor tiene sus propios límites de tamaño, reglas de contenido y tiempo de conservación, y violar las reglas de un servidor puede hacer que tus subidas se eliminen y tu dirección IP sea bloqueada en ese servidor.\n\nDropbox es diferente, y completamente opcional: no necesitas una cuenta de Dropbox ni vincular nada para que Cloud Uploader funcione. Los servidores de arriba no necesitan cuenta. Vincula tu Dropbox solo si quieres usar esa función. Una subida a Dropbox no es anónima: si eliges Dropbox, el archivo va a tu propia cuenta de Dropbox, en la carpeta de la aplicación de Cloud Uploader, y recibes un enlace para compartir. Tú autorizas esto en tu navegador la primera vez, el token de inicio de sesión se guarda en tu computadora, y cualquiera que tenga el enlace puede descargar el archivo hasta que lo elimines de tu Dropbox. Los archivos ahí ocupan espacio de tu propio Dropbox. Puedes desconectar Dropbox cuando quieras en Ajustes. Los lugares de Dropbox pueden ser limitados: no necesariamente, pero en algún momento las cuentas nuevas podrían no poder vincularse hasta que haya más lugares disponibles. Los demás servidores no se ven afectados por esto.\n\nEliminar del servidor solo funciona con Dropbox: en el Historial, o justo después de subir, puedes eliminar un archivo de Dropbox de tu Dropbox, y su enlace deja de funcionar. Los demás servidores no dejan que Cloud Uploader elimine tu archivo, así que se queda en su servidor hasta que venza o ellos lo eliminen. Quitar una entrada del Historial solo la quita de tu historial, no de ningún servidor.\n\nEn resumen: sube solo contenido que tengas derecho a compartir, que sea legal y de tamaño razonable. No dependas de ninguno de estos servidores para nada sensible, permanente o de gran volumen.\n\nLos detalles completos de cada servidor, incluidos los límites exactos de tamaño y el contenido prohibido, están en la ayuda de este complemento."
+
+msgid "Remove link from history"
+msgstr "Quitar enlace del historial"
+
+msgid "What do you want to do with this Dropbox file?"
+msgstr "¿Qué quieres hacer con este archivo de Dropbox?"
+
+msgid "Delete file from Dropbox"
+msgstr "Borrar el archivo de Dropbox"
+
+msgid "Remove link from history only"
+msgstr "Solo quitar el enlace del historial"
+
+msgid "Remove this link from your history? The file stays on the server until it expires."
+msgstr "¿Quitar este enlace de tu historial? El archivo seguirá en el servidor hasta que expire."
+
+msgid "Remove link"
+msgstr "Quitar enlace"
+
+msgid "Delete"
+msgstr "Eliminar"

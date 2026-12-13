@@ -4782,6 +4782,93 @@ def _isDropboxEntry(entry):
 	return "dropbox.com" in (entry.get("link") or "")
 
 
+class _ChoiceDialog(wx.Dialog):
+	"""A question with named choices. Cancel is focused by default and
+	Escape cancels, so nothing destructive happens by accident."""
+
+	def __init__(self, parent, title, message, choices):
+		super().__init__(parent, title=title)
+		self.choice = None
+		mainSizer = wx.BoxSizer(wx.VERTICAL)
+		mainSizer.Add(wx.StaticText(self, label=message), flag=wx.ALL, border=10)
+		cancelBtn = None
+		for label, value in choices:
+			btn = wx.Button(self, label=label)
+			btn.Bind(wx.EVT_BUTTON, lambda evt, v=value: self._onChoice(v))
+			mainSizer.Add(btn, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, border=10)
+			if value is None:
+				cancelBtn = btn
+		self.SetSizerAndFit(mainSizer)
+		self.SetEscapeId(wx.ID_CANCEL)
+		self.Bind(wx.EVT_CHAR_HOOK, self._onCharHook)
+		if cancelBtn is not None:
+			cancelBtn.SetDefault()
+			cancelBtn.SetFocus()
+
+	def _onChoice(self, value):
+		self.choice = value
+		self.EndModal(wx.ID_OK if value is not None else wx.ID_CANCEL)
+
+	def _onCharHook(self, evt):
+		if evt.GetKeyCode() == wx.WXK_ESCAPE:
+			self.choice = None
+			self.EndModal(wx.ID_CANCEL)
+			return
+		evt.Skip()
+
+
+def _showChoiceDialog(parent, title, message, choices):
+	"""Shows _ChoiceDialog modally; returns the chosen value, or None
+	for Cancel / Escape."""
+	gui.mainFrame.prePopup()
+	try:
+		dlg = _ChoiceDialog(parent, title, message, choices)
+		try:
+			dlg.ShowModal()
+			return dlg.choice
+		finally:
+			wx.CallAfter(dlg.Destroy)
+	finally:
+		gui.mainFrame.postPopup()
+
+
+def _askRemoveLink(parent, entry, onRemove, onDeletedFromDropbox):
+	"""Confirmation flow for removing a history link. Normal hosts get a
+	simple confirmation. Dropbox entries first ask whether to delete
+	the file from Dropbox or only remove the link. Returns True when
+	the caller dialog may close, False to keep it open."""
+	if _isDropboxEntry(entry):
+		choice = _showChoiceDialog(
+			parent,
+			_("Remove link from history"),
+			_("What do you want to do with this Dropbox file?"),
+			[
+				(_("Delete file from Dropbox"), "deleteFile"),
+				(_("Remove link from history only"), "removeOnly"),
+				(_("Cancel"), None),
+			],
+		)
+		if choice == "deleteFile":
+			return _confirmAndDeleteFromDropbox(parent, entry, onDeletedFromDropbox)
+		if choice == "removeOnly":
+			onRemove()
+			return True
+		return False
+	choice = _showChoiceDialog(
+		parent,
+		_("Remove link from history"),
+		_("Remove this link from your history? The file stays on the server until it expires."),
+		[
+			(_("Remove link"), "remove"),
+			(_("Cancel"), None),
+		],
+	)
+	if choice == "remove":
+		onRemove()
+		return True
+	return False
+
+
 def _confirmAndDeleteFromDropbox(parent, entry, onDeleted):
 	"""Confirm, then delete a Dropbox history entry's file on a thread.
 	Returns True when the caller dialog may close (deletion started or
@@ -4796,13 +4883,16 @@ def _confirmAndDeleteFromDropbox(parent, entry, onDeleted):
 			parent,
 		)
 		return False
-	result = gui.messageBox(
-		_("Delete {fileName} from your Dropbox? The link will stop working. This cannot be undone from Cloud Uploader.").format(fileName=fileName),
-		_("Delete from Dropbox"),
-		wx.YES_NO | wx.ICON_QUESTION,
+	choice = _showChoiceDialog(
 		parent,
+		_("Delete from Dropbox"),
+		_("Delete {fileName} from your Dropbox? The link will stop working. This cannot be undone from Cloud Uploader.").format(fileName=fileName),
+		[
+			(_("Delete"), "delete"),
+			(_("Cancel"), None),
+		],
 	)
-	if result != wx.YES:
+	if choice != "delete":
 		return False
 	ui.message(_("Deleting {fileName} from Dropbox...").format(fileName=fileName))
 	cancelEvent = _CancelToken()
@@ -5249,8 +5339,10 @@ class LinkDialog(wx.Dialog):
 		self.EndModal(wx.ID_CANCEL)
 
 	def onDeleteClicked(self, evt):
-		if self.onDelete:
-			self.onDelete()
+		# The callback returns False to keep this dialog open (for
+		# example when the user cancels the confirmation).
+		if self.onDelete and self.onDelete() is False:
+			return
 		self.EndModal(wx.ID_CANCEL)
 
 
@@ -5261,7 +5353,7 @@ class LinkHistoryDialog(wx.Dialog):
 		self.onChange = onChange
 
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
-		hint = _("Enter for options, control+C to copy, delete key to remove a link from history only, not from any server. Only Dropbox uploads can be deleted from the server, from the options. Most recent first.") if history else _("You haven't uploaded any files yet.")
+		hint = _("Enter for options, control+C to copy, delete key to remove a link, with confirmation. For Dropbox links it asks whether to delete the file from Dropbox or only remove the link from history. Most recent first.") if history else _("You haven't uploaded any files yet.")
 		mainSizer.Add(wx.StaticText(self, label=hint), flag=wx.ALL, border=10)
 
 		self.listCtrl = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
@@ -5333,7 +5425,9 @@ class LinkHistoryDialog(wx.Dialog):
 				),
 				entry["link"],
 				showDelete=True,
-				onDelete=lambda: self._removeAt(index),
+				onDelete=lambda: _askRemoveLink(
+					self, entry, lambda: self._removeAt(index), self._onDeletedFromServer
+				),
 				showDeleteFromServer=_isDropboxEntry(entry),
 				onDeleteFromServer=lambda: _confirmAndDeleteFromDropbox(
 					self, entry, self._onDeletedFromServer
@@ -5357,7 +5451,10 @@ class LinkHistoryDialog(wx.Dialog):
 		if keyCode == wx.WXK_DELETE:
 			index = self._getSelectedIndex()
 			if index != -1:
-				self._removeAt(index)
+				entry = self.history[index]
+				_askRemoveLink(
+					self, entry, lambda: self._removeAt(index), self._onDeletedFromServer
+				)
 		elif evt.ControlDown() and keyCode == ord("C"):
 			index = self._getSelectedIndex()
 			if index != -1:
@@ -9635,6 +9732,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				_("File uploaded"),
 				_("{fileName} uploaded - expires in {expiry}").format(fileName=fileName, expiry=self._expiryLabel),
 				link,
+				showDelete=True,
+				onDelete=lambda: _askRemoveLink(
+					gui.mainFrame,
+					entry,
+					lambda: self._removeEntryAfterUpload(entry),
+					self._onDeletedFromServerAfterUpload,
+				),
 				showDeleteFromServer=_isDropboxEntry(entry),
 				onDeleteFromServer=lambda: _confirmAndDeleteFromDropbox(
 					gui.mainFrame, entry, self._onDeletedFromServerAfterUpload
@@ -9651,6 +9755,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._history.remove(entry)
 			_saveHistory(self._history)
 		ui.message(_("Deleted {fileName} from Dropbox").format(fileName=fileName))
+
+	def _removeEntryAfterUpload(self, entry):
+		fileName = entry.get("fileName", "")
+		if entry in self._history:
+			self._history.remove(entry)
+			_saveHistory(self._history)
+		ui.message(_("Removed {fileName}").format(fileName=fileName))
 
 	def _onError(self, message):
 		self._closeProgressDialog()
